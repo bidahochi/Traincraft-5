@@ -178,6 +178,17 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 	public int overheatLevel;
 	public int linkageNumber;
 
+	//utilized in rendering
+	public float smoothedPitchDeg;
+	public long smoothedPitchTimeMs;
+	public float pitchSignLatched;
+	public float pitchSignCandidate;
+	public long pitchSignSinceMs;
+	public float dbgLastPitch;
+	public int dbgBranch;
+	public long lastTCRailMs;
+	//
+
 	public Side side;
 	@SideOnly(Side.CLIENT)
 	private SoundHandler theSoundManager;
@@ -1382,9 +1393,15 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				setRotation(rotationYaw, rotationPitch);
 				//System.out.println("2 client "+posY +" Server "+this.posYFromServer);
 			}
-			if (posYFromServer != 0 && clientTicks < 600 && posY > posYFromServer && shouldServerSetPosYOnClient && Math.abs(posY - posYFromServer) > 0.04) {
-				//System.out.println(posYFromServer);
-				posY = posYFromServer;
+			double snapDx = posX - lastTickPosX;
+			double snapDz = posZ - lastTickPosZ;
+			if (clientTicks < 600)
+			{
+				double flatY = flatRideYUnderClient();
+				if (!Double.isNaN(flatY) && posY > flatY + 0.01D)
+				{
+					setPosition(posX, flatY, posZ);
+				}
 			}
 			return;
 		}
@@ -1503,6 +1520,10 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		{
 			floor_posY++;
 		}
+		if (!PathFindingHelper.isAnyRail(worldObj.getBlock(floor_posX, floor_posY, floor_posZ))) {
+			int found = PathFindingHelper.findRailYNear(worldObj, floor_posX, floor_posY, floor_posZ, posY);
+			if (found != Integer.MIN_VALUE) floor_posY = found;
+		}
 		if (TrackCellResolver.isTraincraftRailBlock(worldObj.getBlock(floor_posX, floor_posY, floor_posZ)) == false
 				&& SlabMountedSlopeRailLookup.isSlabMountedSlopeCell(
 						worldObj, floor_posX, floor_posY - 1, floor_posZ))
@@ -1513,6 +1534,13 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		l = worldObj.getBlock(floor_posX, floor_posY, floor_posZ);
 
 		updateOnTrack(floor_posX, floor_posY, floor_posZ, l);
+		double movedS = Math.sqrt((posX - prevPosX) * (posX - prevPosX) + (posZ - prevPosZ) * (posZ - prevPosZ));
+		double wantS = Math.sqrt(motionX * motionX + motionZ * motionZ);
+		if (!worldObj.isRemote && wantS > 0.05 && movedS < wantS * 0.5) {
+			System.out.println("[STOCK STUCK] pos=" + posX + "," + posY + "," + posZ
+					+ " moved=" + movedS + " want=" + wantS
+					+ " ijk=" + floor_posX + "," + floor_posY + "," + floor_posZ);
+		}
 		// System.out.println(this.posY);
 
 		updateTicks++;
@@ -1558,7 +1586,53 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				anglePitch = rollingServerPitch;
 				rollingServerPitchTarget = anglePitch;
 			}
+			previousServerRealRotation = rotation;
+			if (this.isServerInReverse) {
+				if (serverInReverseSignPositive) {
+					rotation += 180.0f;
+				}
+				else {
+					rotation -= 180.0f;
+				}
+			}
+
+			serverRealRotation = rotation;
+
+			double zDist = posZ - prevPosZ;
+			double xDist = posX - prevPosX;
+			double horizDist = Math.sqrt(xDist * xDist + zDist * zDist);
+			float tempPitch = rollingServerPitch;
+			float tempPitch2 = tempPitch;
+			// Below 0.05 blocks/tick hold the last pitch.
+			if (horizDist > 0.05D) {
+				double ref = Math.abs(zDist) > 0.02 ? zDist : xDist;
+				tempPitch = (float) (Math.atan((posY - prevPosY) / horizDist) * degrees * Math.signum(ref));
+			}
+
+			//if (Math.abs(tempPitch) > 16) {
+				//tempPitch=Math.copySign(16, tempPitch);
+			//}
+			if (tempPitch2 < tempPitch && Math.abs(tempPitch2 - tempPitch) > 3) {
+				tempPitch2 += 3;
+			}
 			else
+            { if (tempPitch2 > tempPitch && Math.abs(tempPitch2 - tempPitch) > 3) {
+				tempPitch2 -= 3;
+			}
+			else
+                { if (tempPitch2 < tempPitch && Math.abs(tempPitch2 - tempPitch) > 0.5) {
+				tempPitch2 += 0.5;
+			}
+			else
+                    { if (tempPitch2 > tempPitch && Math.abs(tempPitch2 - tempPitch) > 0.5) {
+				tempPitch2 -= 0.5;
+			}
+                    }
+                }
+			}
+			anglePitch = -tempPitch2;
+			rollingServerPitch = tempPitch2;
+/*			else
 			{
 				rollingServerPitchTarget = RollingStockSeatPositioner.motionPitchRadians(
 						seatPitchOnLevelTrack, posX - prevPosX, posY - prevPosY, posZ - prevPosZ,
@@ -1566,7 +1640,7 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				anglePitch = RollingStockSeatPositioner.smoothPitchRadians(
 						rollingServerPitch, rollingServerPitchTarget);
 			}
-			rollingServerPitch = anglePitch;
+			rollingServerPitch = anglePitch;*/
 		}
 		serverRealPitch = anglePitch;
 		//System.out.println(updateTicks);
@@ -1903,7 +1977,8 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				}
 				else
 				{
-
+					System.out.println("[EXIT gagNoTile] STOCK pos=" + posX + "," + posY + "," + posZ
+							+ " ijk=" + floor_posX + "," + floor_posY + "," + floor_posZ);
 					return;
 				}
 			}
@@ -1915,6 +1990,8 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 			}
 			else
 			{
+				System.out.println("[EXIT notTCRail] STOCK pos=" + posX + "," + posY + "," + posZ
+						+ " ijk=" + floor_posX + "," + floor_posY + "," + floor_posZ);
 				return;
 			}
 
@@ -1959,6 +2036,12 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 
 			else if (TCRailTypes.isSlopeTrack(tileRail))
 			{
+				System.out.println("[SLOPE] STOCK floorY=" + floor_posY + " tileY=" + tileRail.yCoord
+						+ " tileXZ=" + tileRail.xCoord + "," + tileRail.zCoord
+						+ " meta=" + tileRail.getBlockMetadata() + " angle=" + tileRail.slopeAngle
+						+ " height=" + tileRail.slopeHeight + " length=" + tileRail.slopeLength
+						+ " rideOff=" + tileRail.getTrackRideYOffset()
+						+ " pos=" + posX + "," + posY + "," + posZ);
 				pathFindingHelper.moveOnTCSlope(this, tileRail, floor_posY, tileRail.xCoord, tileRail.zCoord, tileRail.slopeAngle, tileRail.slopeHeight, tileRail.getBlockMetadata(), tileRail.slopeLength);
 			}
 			else if (TCRailTypes.isDiagonalTrack(tileRail))
@@ -1988,8 +2071,33 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 			{
 				removeObsoleteDetectors(new LinkedList<>());
 			}
+			System.out.println("[EXIT vanillaFallthrough] STOCK pos=" + posX + "," + posY + "," + posZ
+					+ " ijk=" + floor_posX + "," + floor_posY + "," + floor_posZ
+					+ " block=" + block.getUnlocalizedName());
 			super.onUpdate();
 		}
+	}
+
+	private double flatRideYUnderClient() {
+		int cx = MathHelper.floor_double(posX);
+		int cz = MathHelper.floor_double(posZ);
+		int ry = PathFindingHelper.findRailY(worldObj, cx, MathHelper.floor_double(posY), cz);
+		if (ry == Integer.MIN_VALUE) {
+			return Double.NaN;
+		}
+		TileEntity te = worldObj.getTileEntity(cx, ry, cz);
+		if (te instanceof TileTCRailGag) {
+			TileTCRailGag gag = (TileTCRailGag) te;
+			te = worldObj.getTileEntity(gag.originX, gag.originY, gag.originZ);
+		}
+		if (!(te instanceof TileTCRail)) {
+			return Double.NaN;
+		}
+		TileTCRail rail = (TileTCRail) te;
+		if (TCRailTypes.isSlopeTrack(rail)) {
+			return Double.NaN;
+		}
+		return ry + rail.getTrackRideYOffset() + 0.2D + yOffset;
 	}
 
 	/**
@@ -3511,7 +3619,6 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		{
 			j++;
 		}
-
 		Block l = this.worldObj.getBlock(i, j, k);
 		int i1;
 		if (TrackCellResolver.isTraincraftRailBlock(l))

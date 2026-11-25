@@ -323,10 +323,14 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 			block = this.worldObj.getBlock(i, j, k);
 		} else {
 			Block block2 = this.worldObj.getBlock(i, j + 1, k);
-			if(BlockRailBase.func_150051_a(block2) || TrackCellResolver.isTraincraftRailBlock(block2)){
+			if (BlockRailBase.func_150051_a(block2) || TrackCellResolver.isTraincraftRailBlock(block2)) {
 				j++;
 			}
 			block = this.worldObj.getBlock(i, j, k);
+			if (!PathFindingHelper.isAnyRail(block)) {          // new
+				int found = PathFindingHelper.findRailYNear(worldObj, i, j, k, posY);
+				if (found != Integer.MIN_VALUE) { j = found; block = worldObj.getBlock(i, j, k); }
+			}
 		}
 
 		if (BlockRailBase.func_150051_a(block)) {
@@ -369,7 +373,8 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 						tileEntity = this.worldObj.getTileEntity(tileGag.originX, tileGag.originY, tileGag.originZ);
 					}
 					else {
-
+						System.out.println("[EXIT <name>] BOGIE pos=" + posX + "," + posY + "," + posZ
+								+ " ijk=" + i + "," + j + "," + k + " block=" + block.getUnlocalizedName());
 						return;
 					}
 				}
@@ -383,6 +388,8 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 					if (activeDetectors.isEmpty() == false) {
 						removeObsoleteDetectors(new LinkedList<>());
 					}
+					System.out.println("[EXIT <name>] BOGIE pos=" + posX + "," + posY + "," + posZ
+							+ " ijk=" + i + "," + j + "," + k + " block=" + block.getUnlocalizedName());
 					super.onUpdate();
 					return;
 				}
@@ -429,7 +436,10 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 					pathFindingHelper.moveOnTCDiagonal(this, tileRail, i, j, k, tileRail.xCoord, tileRail.zCoord, tileRail.getBlockMetadata(), tileRail.getRailLength());
 				}
 				else if (TCRailTypes.isSlopeTrack(tileRail)) {
-
+					System.out.println("[SLOPE] j=" + j + " tileY=" + tileRail.yCoord + " tileXZ=" + tileRail.xCoord + "," + tileRail.zCoord
+							+ " meta=" + tileRail.getBlockMetadata() + " angle=" + tileRail.slopeAngle + " height=" + tileRail.slopeHeight
+							+ " length=" + tileRail.slopeLength + " rideOff=" + tileRail.getTrackRideYOffset()
+							+ " pos=" + posX + "," + posY + "," + posZ);
 					moveOnTCSlope(tileRail, j, tileRail.xCoord, tileRail.zCoord, tileRail.slopeAngle, tileRail.slopeHeight, tileRail.slopeLength, tileRail.getBlockMetadata());
 				}
 			}
@@ -478,6 +488,14 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 		}
 		if (posX == 0 && posZ == 0) {
 			worldObj.removeEntity(this);
+		}
+		double moved = Math.sqrt((posX - prevPosX) * (posX - prevPosX) + (posZ - prevPosZ) * (posZ - prevPosZ));
+		double want = Math.sqrt(motionX * motionX + motionZ * motionZ);
+		if (!worldObj.isRemote && want > 0.05 && moved < want * 0.5) {
+			System.out.println("[BOGIE STUCK] pos=" + posX + "," + posY + "," + posZ
+					+ " moved=" + moved + " want=" + want + " mot=" + motionX + "," + motionZ
+					+ " i,j,k=" + i + "," + j + "," + k + " block=" + block.getUnlocalizedName()
+					+ " isDerail=" + isDerail + " mainTrainPos=" + entityMainTrain.posX + "," + entityMainTrain.posY + "," + entityMainTrain.posZ);
 		}
 	}
 
@@ -699,26 +717,26 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 		if (meta == 2) cz += 1;
 		else if (meta == 1) cx += 1;
 
-		double delta = alongZ ? Math.abs(cz - this.posZ) : Math.abs(cx - this.posX);
 		boolean halfHeightSlope = rail.getTrackType() != null
 				&& rail.getTrackType().getCoreTrack().isHalfHeightSlope();
-		double rise = halfHeightSlope ? Math.tan(slopeAngle) * delta : Math.tan(slopeAngle * delta);
-		double newPosY = Math.abs(j + rail.getTrackRideYOffset()
-				+ rise + this.yOffset + 0.3);
 
-		newPosY = derailCheck(cx, newPosY, cz, alongZ);
+		double nextX = alongZ ? this.posX : this.posX + Math.copySign(norm, this.motionX);
+		double nextZ = alongZ ? this.posZ + Math.copySign(norm, this.motionZ) : this.posZ;
+
+		double rise = PathFindingHelper.slopeRise(this.worldObj, j, meta, alongZ,
+				alongZ ? cx : cz,
+				alongZ ? cz : cx,
+				alongZ ? this.posZ : this.posX,
+				alongZ ? nextZ : nextX,
+				slopeAngle, slopeHeight, slopeLength, halfHeightSlope);
+
+		double newPosY = j + rail.getTrackRideYOffset() + rise + this.yOffset + 0.2;
 
 		if (alongZ) {
-			this.setPosition(cx + 0.5D, newPosY, this.posZ);
-			this.boundingBox.offset(0, 0 , Math.copySign(norm, this.motionZ));
+			this.setPosition(cx + 0.5D, newPosY, nextZ);
 		} else {
-			this.setPosition(this.posX, newPosY, cz + 0.5D);
-			this.boundingBox.offset(Math.copySign(norm, this.motionX), 0 ,0);
+			this.setPosition(nextX, newPosY, cz + 0.5D);
 		}
-
-		this.posX = (this.boundingBox.minX + this.boundingBox.maxX) / 2.0D;
-		this.posY = this.boundingBox.minY + (double)this.yOffset - (double)this.ySize;
-		this.posZ = (this.boundingBox.minZ + this.boundingBox.maxZ) / 2.0D;
 
 		this.motionX = alongZ ? 0.0D : Math.copySign(norm, this.motionX);
 		this.motionY = 0;
@@ -866,42 +884,6 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 
 			this.motionZ = maxSpeed;
 		}
-	}
-
-	private double derailCheck(double posX, double posY, double posZ, boolean alongZ) {
-		if (this.isDerail) {
-			int blockX = alongZ ? (int) posX : (int) this.posX;
-			int blockZ = alongZ ? (int) this.posZ : (int) posZ;
-
-			for (int i = -2; i< 3;i++) {
-				if (worldObj.getBlock(blockX, (int) posY + i, blockZ) instanceof BlockTCRail ||
-						worldObj.getBlock(blockX, (int) posY + i, blockZ) instanceof BlockTCRailGag) {
-					if (Math.round(this.entityMainTrain.posY) == Math.round(this.posY)) {
-						posY += i + 1;
-						break;
-					}
-				}
-			}
-		}
-		return posY;
-	}
-
-	private double derailCheck(double posX, double posY, double posZ) {
-		if (this.isDerail) {
-			for (int i = -2; i< 3;i++) {
-				int blockX = (int) posX;
-				int blockZ = (int) posZ;
-
-				if (worldObj.getBlock(blockX, (int) posY + i, blockZ) instanceof BlockTCRail ||
-						worldObj.getBlock(blockX, (int) posY + i, blockZ) instanceof BlockTCRailGag) {
-					if (Math.round(this.entityMainTrain.posY) == Math.round(this.posY)) {
-						posY += i + 1;
-						break;
-					}
-				}
-			}
-		}
-		return posY;
 	}
 
 	@Override

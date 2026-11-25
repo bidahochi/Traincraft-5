@@ -44,6 +44,12 @@ public class RenderRollingStock extends Render {
 		this.shadowSize = 0.5F;
 	}
 
+	/**Bigger = smoother but laggier.*/
+	private static final float PITCH_LAG_BLOCKS = 1.0F;
+	/** Clamp for the time constant in seconds. MIN limits how steppy it can look at speed. */
+	private static final float PITCH_TAU_MIN = 0.04F;
+	private static final float PITCH_TAU_MAX = 0.12F;
+
 	/**
 	 * Renders the Minecart.
 	 */
@@ -82,6 +88,19 @@ public class RenderRollingStock extends Render {
 		float bodyPitch = renderModeGUI ? (float) cart.anglePitchClient : cart.getClientBodyPitch(time);
 		float pitch = cart.prevRotationPitch + (cart.rotationPitch - cart.prevRotationPitch) * time;
 		Vec3 renderYVect = cart.yVector(var15, var17, var19);//only on TC rails
+		boolean onTCRail = renderYVect != null;
+		if (!renderModeGUI)
+		{
+			long nowMs = Minecraft.getSystemTime();
+			if (onTCRail)
+			{
+				cart.lastTCRailMs = nowMs;
+			}
+			else if (var23 == null && cart.lastTCRailMs != 0L && nowMs - cart.lastTCRailMs < 300L)
+			{
+				onTCRail = true; // brief lookup miss: keep the TC pitch path
+			}
+		}
 		if (var23 != null) {
 			Vec3 var25 = cart.func_70495_a(var15, var17, var19, 0.30000001192092896D);
 			Vec3 var26 = cart.func_70495_a(var15, var17, var19, -0.30000001192092896D);
@@ -185,17 +204,44 @@ public class RenderRollingStock extends Render {
 		//if(cart.bogie!=null)cart.worldObj.spawnParticle("reddust", cart.bogie.posX, cart.bogie.posY, cart.bogie.posZ, 0.1, 0.4, 0.1);
 
 		//GL11.glRotatef(180.0F - yaw, 0.0F, 1.0F, 0.0F);
-		if (cart.bogieLoco != null)// || cart.bogieUtility[0]!=null){
-        {
-			GL11.glRotatef(-bodyPitch, 0.0F, 0.0F, 1.0F);
+		if (cart.bogieLoco != null) {
+			float targetPitch = (float) (cart.anglePitchClient / 60.0D * (180.0D / Math.PI)); // value is radians * 60
+			float drawPitch = renderModeGUI ? targetPitch : smoothPitch(cart, targetPitch);
+			GL11.glRotatef(-drawPitch, 0.0F, 0.0F, 1.0F);
 		}
 		else
 		{
-			if(renderYVect != null)
+			if(onTCRail)
 			{
-				GL11.glRotatef(-bodyPitch, 0.0F, 0.0F, 1.0F);
+				pitch = (float)cart.anglePitchClient/60;
+
+
+				float rawSign = 1.0F;
+				if(cart.rotationYawClientReal>-5 && cart.rotationYawClientReal<5) rawSign = -rawSign;
+				if(!cart.isClientInReverse && (cart.rotationYawClientReal>85 && cart.rotationYawClientReal<95)) rawSign = -rawSign;
+				if(cart.isClientInReverse && (cart.rotationYawClientReal<-265 && cart.rotationYawClientReal>-275)) rawSign = -rawSign;
+
+				double mdx = cart.posX - cart.lastTickPosX;
+				double mdz = cart.posZ - cart.lastTickPosZ;
+				boolean moving = mdx * mdx + mdz * mdz > 0.0004D;
+
+				pitch *= renderModeGUI ? rawSign : latchPitchSign(cart, rawSign, moving);
+				if (cart.dbgBranch == 2) System.out.println("[PITCH BRANCH] fallback -> TC id=" + cart.getEntityId());
+				cart.dbgBranch = 1;
+				if (!renderModeGUI && Math.abs(pitch - cart.dbgLastPitch) > 2.0F)
+					System.out.println("[PITCH JUMP] id=" + cart.getEntityId() + " target=" + pitch + " last=" + cart.dbgLastPitch
+							+ " raw=" + (cart.anglePitchClient / 60.0) + " yawReal=" + cart.rotationYawClientReal
+							+ " reverse=" + cart.isClientInReverse);
+				cart.dbgLastPitch = pitch;
+				if (!renderModeGUI) pitch = smoothPitch(cart, pitch);
+				GL11.glRotatef(pitch, 0.0F, 0.0F, 1.0F);
 			}
 			else{
+				if (cart.bogieLoco == null)
+				{
+					if (cart.dbgBranch == 1) System.out.println("[PITCH BRANCH] TC -> fallback id=" + cart.getEntityId() + " rotationPitch=" + cart.rotationPitch);
+					cart.dbgBranch = 2;
+				}
 				GL11.glRotatef(-pitch, 0.0F, 0.0F, 1.0F);
 			}
 		}
@@ -443,6 +489,62 @@ public class RenderRollingStock extends Render {
 				}
 				break;
 		}
+	}
+
+	/** Frame-rate-independent pitch smoothing. */
+	private static float smoothPitch(EntityRollingStock cart, float targetDeg) {
+		long now = Minecraft.getSystemTime();
+		if (cart.smoothedPitchTimeMs == 0L || now - cart.smoothedPitchTimeMs > 500L) {
+			cart.smoothedPitchDeg = targetDeg; // first frame, or back in view after a gap
+		}
+		else {
+			float dt = (now - cart.smoothedPitchTimeMs) / 1000.0F;
+
+			// Visual speed in blocks per second, from this tick's client step.
+			double dx = cart.posX - cart.lastTickPosX;
+			double dz = cart.posZ - cart.lastTickPosZ;
+			float speedBps = (float) (Math.sqrt(dx * dx + dz * dz) * 20.0D);
+
+			// Constant lag distance: faster train => shorter time constant.
+			float tau = speedBps > 0.01F ? PITCH_LAG_BLOCKS / speedBps : PITCH_TAU_MAX;
+			tau = Math.max(PITCH_TAU_MIN, Math.min(PITCH_TAU_MAX, tau));
+
+			// Large gaps are real slope changes: follow them faster at any speed.
+			float err = Math.abs(targetDeg - cart.smoothedPitchDeg);
+			float boost = Math.max(0.0F, Math.min(1.0F, (err - 1.0F) / 3.0F));
+			tau = Math.max(0.01F, tau * (1.0F - 0.7F * boost)); // down to 30% of tau at 4+ degrees
+
+			float alpha = 1.0F - (float) Math.exp(-dt / tau);
+			cart.smoothedPitchDeg += (targetDeg - cart.smoothedPitchDeg) * alpha;
+		}
+		cart.smoothedPitchTimeMs = now;
+		return cart.smoothedPitchDeg;
+	}
+
+	/** Holds the pitch sign steady; a new sign must persist for a while, while moving, before it is accepted. */
+	private static float latchPitchSign(EntityRollingStock cart, float rawSign, boolean moving) {
+		long now = Minecraft.getSystemTime();
+		if (cart.pitchSignLatched == 0.0F) {
+			cart.pitchSignLatched = rawSign;
+			cart.pitchSignCandidate = rawSign;
+			cart.pitchSignSinceMs = now;
+			return rawSign;
+		}
+		if (rawSign == cart.pitchSignLatched || !moving) {
+			cart.pitchSignCandidate = cart.pitchSignLatched;
+			cart.pitchSignSinceMs = now;
+		}
+		else if (rawSign != cart.pitchSignCandidate) {
+			System.out.println("[PITCH SIGN] raw=" + rawSign + " latched=" + cart.pitchSignLatched
+					+ " yawReal=" + cart.rotationYawClientReal + " reverse=" + cart.isClientInReverse
+					+ " moving=" + moving + " pitchDeg=" + (cart.anglePitchClient / 60.0));
+			cart.pitchSignCandidate = rawSign;
+			cart.pitchSignSinceMs = now;
+		}
+		else if (now - cart.pitchSignSinceMs > 400L) {
+			cart.pitchSignLatched = rawSign;
+		}
+		return cart.pitchSignLatched;
 	}
 
 	private static void renderSmokeFX(EntityRollingStock cart, float yaw, float pitch, String smokeType, ArrayList<double[]> smokeFX, int smokeIterations, float time) {

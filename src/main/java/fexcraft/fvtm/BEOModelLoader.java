@@ -4,6 +4,7 @@ import tmt.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ResourceLocation;
 import org.apache.commons.io.output.ByteArrayOutputStream;
+import train.common.Traincraft;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -45,6 +46,9 @@ public class BEOModelLoader {
     }
 
     public static FVTMFormatBase loadModel(String loc) {
+        if (!Traincraft.proxy.isClient()) {
+            return null;
+        }
         try {
             FVTMFormatBase model = new FVTMFormatBase();
             InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation(loc)).getInputStream();
