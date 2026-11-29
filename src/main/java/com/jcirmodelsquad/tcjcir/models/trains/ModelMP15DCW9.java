@@ -10,7 +10,6 @@
 package com.jcirmodelsquad.tcjcir.models.trains; //Path where the model is located
 
 
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergB;
 import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergBnew;
 import com.jcirmodelsquad.tcjcir.models.trucks.ModelFlexicoil2;
 import net.minecraft.entity.Entity;
@@ -20,7 +19,6 @@ import tmt.ModelConverter;
 import tmt.ModelRendererTurbo;
 import tmt.Tessellator;
 import train.client.renderhelper.ModelRenderHelper;
-import train.common.api.AbstractTrains;
 import train.common.enums.BoxName;
 import train.common.library.Info;
 
@@ -822,7 +820,7 @@ public class ModelMP15DCW9 extends ModelConverter //Same as Filename
 		bodyModel[191].rotateAngleY = -0.38397244F;
 	}
 	ModelFlexicoil2 theTrucks1 = new ModelFlexicoil2();
-	ModelBlombergB theTrucks2 = new ModelBlombergB();
+	//ModelBlombergB theTrucks2 = new ModelBlombergB();
 	ModelBlombergBnew theTrucks3 = new ModelBlombergBnew();
 
 	@Override
@@ -830,17 +828,7 @@ public class ModelMP15DCW9 extends ModelConverter //Same as Filename
 	{
 		ModelRenderHelper.renderModelWithRollingStockLightControls(bodyModel, entity, f5);
 
-		if (GetColor(entity) == 1345344) {
-			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/typeasmol_Green.png"));
-			GL11.glPushMatrix();
-			GL11.glTranslated(-1.0, 0.05, 0);
-			theTrucks2.render(entity, f, f1, f2, f3, f4, f5);
-
-			GL11.glTranslated(2.13, 0, 0);
-			theTrucks2.render(entity, f, f1, f2, f3, f4, f5);
-			GL11.glPopMatrix();
-
-		} else if (GetColor(entity) == 123454 || GetColor(entity) == 4) {
+		if (GetColor(entity) == 123454 || GetColor(entity) == 4) {
 			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/flexicoil2_Black.png"));
 			GL11.glPushMatrix();
 			GL11.glTranslated(-1.05, 0.13, 0);

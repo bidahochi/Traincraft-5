@@ -10,10 +10,8 @@
 package com.jcirmodelsquad.tcjcir.models.trains; //Path where the model is located
 
 
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergB;
 import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergBnew;
 import com.jcirmodelsquad.tcjcir.models.trucks.ModelTypeB;
-import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -990,7 +988,7 @@ public class Modelgtavthing extends ModelConverter //Same as Filename
 		bodyModel[233].addBox(0F, 0F, 0F, 4, 17, 2, 0F); // Box 414
 		bodyModel[233].setRotationPoint(-4F, -20F, 6F);
 	}
-	ModelBlombergB theTrucks = new ModelBlombergB();
+	//ModelBlombergB theTrucks = new ModelBlombergB();
 	ModelTypeB theTrucks1 = new ModelTypeB();
 	ModelBlombergBnew theTrucks2 = new ModelBlombergBnew();
 
@@ -1001,13 +999,13 @@ public class Modelgtavthing extends ModelConverter //Same as Filename
 
 //man i love being lazy sometimes
 		if (entity instanceof AbstractTrains && ((AbstractTrains) entity).getColor() == 8888) {
-			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/typeb_Black.png"));
+			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/blombergB_2_Blac.png"));
 			GL11.glPushMatrix();
 			GL11.glTranslated(-1.4, 0.11, 0);
-			theTrucks1.render(entity, f, f1, f2, f3, f4, f5);
+			theTrucks2.render(entity, f, f1, f2, f3, f4, f5);
 
 			GL11.glTranslated(2.85, 0, 0);
-			theTrucks1.render(entity, f, f1, f2, f3, f4, f5);
+			theTrucks2.render(entity, f, f1, f2, f3, f4, f5);
 			GL11.glPopMatrix();
 		} else {
 			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/blombergB_2_Blac.png"));

@@ -2,11 +2,7 @@
 package com.jcirmodelsquad.tcjcir.models.trains;
 
 
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergB;
 import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergBnew;
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelTypeB;
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelTypeBnew;
-import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -14,7 +10,6 @@ import tmt.ModelConverter;
 import tmt.ModelRendererTurbo;
 import tmt.Tessellator;
 import train.client.renderhelper.ModelRenderHelper;
-import train.common.api.AbstractTrains;
 import train.common.enums.BoxName;
 import train.common.library.Info;
 
@@ -1731,10 +1726,10 @@ public class ModelGP38dash2 extends ModelConverter
 		bodyModel[416].addShapeBox(0F, 0F, 0F, 3, 2, 2, 0F,0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, -1F, 0F, 0F, -1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F); // Box 356 support cull
 		bodyModel[416].setRotationPoint(-27F, -21F, 7F);
 	}
-	ModelBlombergB theTrucks2 = new ModelBlombergB();
-	ModelTypeB theTrucks3 = new ModelTypeB();
+	//ModelBlombergB theTrucks2 = new ModelBlombergB();
+	//ModelTypeB theTrucks3 = new ModelTypeB();
 	ModelBlombergBnew theTrucc = new ModelBlombergBnew();
-	ModelTypeBnew theTrucc4 = new ModelTypeBnew();
+	//ModelTypeBnew theTrucc4 = new ModelTypeBnew();
 
 	@Override
 	public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5)
@@ -1750,25 +1745,7 @@ public class ModelGP38dash2 extends ModelConverter
 			GL11.glTranslated(2.93, 0, 0);
 			theTrucc.render(entity, f, f1, f2, f3, f4, f5);
 			GL11.glPopMatrix();
-		} else if (GetColor(entity) == 3247) {
-			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/typeb_Grey.png"));
-			GL11.glPushMatrix();
-			GL11.glTranslated(-1.5, 0.3, 0);
-			theTrucks3.render(entity, f, f1, f2, f3, f4, f5);
 
-			GL11.glTranslated(2.95, 0, 0);
-			theTrucks3.render(entity, f, f1, f2, f3, f4, f5);
-			GL11.glPopMatrix();
-
-		} else if (GetColor(entity) == 13454||GetColor(entity) == 15345) {
-			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/TypeB_2_Black.png"));
-			GL11.glPushMatrix();
-			GL11.glTranslated(-1.55, -0.025, 0);
-			theTrucc4.render(entity, f, f1, f2, f3, f4, f5);
-
-			GL11.glTranslated(3.05, 0, 0);
-			theTrucc4.render(entity, f, f1, f2, f3, f4, f5);
-			GL11.glPopMatrix();
 		} else {
 			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/blombergB_2_Blac.png"));
 			GL11.glPushMatrix();
