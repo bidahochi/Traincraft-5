@@ -10,6 +10,7 @@ Copyright Bidahochi 2020-2027
 - You CAN remix, transform, or build upon the mods code, but you MUST distribute your contributions under the same license as the original (This one) WITHOUT modifying the license or copyright. Your source must also remain publicly accessible and link back to the original source.
 - You CANNOT use any source material for commercial purposes without written permission from Bidahochi.
 - You CANNOT sell/earn revenue from the mod, or any parts of the mod, without written permission from Bidahochi.
+- You CANNOT feed any art assets from FoxTC/BAP to generative AI. Period.
 
 ## Public Mod Packs, Multiplayer Servers, and Revenue
 - You CAN use the mod in any modpack, credit is not required but it is appreciated :)
