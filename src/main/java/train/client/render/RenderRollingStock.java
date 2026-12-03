@@ -449,62 +449,6 @@ public class RenderRollingStock extends Render {
 		}
 	}
 
-	/** Frame-rate-independent pitch smoothing. */
-	private static float smoothPitch(EntityRollingStock cart, float targetDeg) {
-		long now = Minecraft.getSystemTime();
-		if (cart.smoothedPitchTimeMs == 0L || now - cart.smoothedPitchTimeMs > 500L) {
-			cart.smoothedPitchDeg = targetDeg; // first frame, or back in view after a gap
-		}
-		else {
-			float dt = (now - cart.smoothedPitchTimeMs) / 1000.0F;
-
-			// Visual speed in blocks per second, from this tick's client step.
-			double dx = cart.posX - cart.lastTickPosX;
-			double dz = cart.posZ - cart.lastTickPosZ;
-			float speedBps = (float) (Math.sqrt(dx * dx + dz * dz) * 20.0D);
-
-			// Constant lag distance: faster train => shorter time constant.
-			float tau = speedBps > 0.01F ? PITCH_LAG_BLOCKS / speedBps : PITCH_TAU_MAX;
-			tau = Math.max(PITCH_TAU_MIN, Math.min(PITCH_TAU_MAX, tau));
-
-			// Large gaps are real slope changes: follow them faster at any speed.
-			float err = Math.abs(targetDeg - cart.smoothedPitchDeg);
-			float boost = Math.max(0.0F, Math.min(1.0F, (err - 1.0F) / 3.0F));
-			tau = Math.max(0.01F, tau * (1.0F - 0.7F * boost)); // down to 30% of tau at 4+ degrees
-
-			float alpha = 1.0F - (float) Math.exp(-dt / tau);
-			cart.smoothedPitchDeg += (targetDeg - cart.smoothedPitchDeg) * alpha;
-		}
-		cart.smoothedPitchTimeMs = now;
-		return cart.smoothedPitchDeg;
-	}
-
-	/** Holds the pitch sign steady; a new sign must persist for a while, while moving, before it is accepted. */
-	private static float latchPitchSign(EntityRollingStock cart, float rawSign, boolean moving) {
-		long now = Minecraft.getSystemTime();
-		if (cart.pitchSignLatched == 0.0F) {
-			cart.pitchSignLatched = rawSign;
-			cart.pitchSignCandidate = rawSign;
-			cart.pitchSignSinceMs = now;
-			return rawSign;
-		}
-		if (rawSign == cart.pitchSignLatched || !moving) {
-			cart.pitchSignCandidate = cart.pitchSignLatched;
-			cart.pitchSignSinceMs = now;
-		}
-		else if (rawSign != cart.pitchSignCandidate) {
-			System.out.println("[PITCH SIGN] raw=" + rawSign + " latched=" + cart.pitchSignLatched
-					+ " yawReal=" + cart.rotationYawClientReal + " reverse=" + cart.isClientInReverse
-					+ " moving=" + moving + " pitchDeg=" + (cart.anglePitchClient / 60.0));
-			cart.pitchSignCandidate = rawSign;
-			cart.pitchSignSinceMs = now;
-		}
-		else if (now - cart.pitchSignSinceMs > 400L) {
-			cart.pitchSignLatched = rawSign;
-		}
-		return cart.pitchSignLatched;
-	}
-
 	private static void renderSmokeFX(EntityRollingStock cart, float yaw, float pitch, String smokeType, ArrayList<double[]> smokeFX, int smokeIterations, float time) {
 		if(cart instanceof Locomotive &&((Locomotive)cart).isLocoTurnedOn() == false){return;}
 		if(Math.abs(pitch)>30)
