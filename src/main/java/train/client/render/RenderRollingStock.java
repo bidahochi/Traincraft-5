@@ -44,6 +44,12 @@ public class RenderRollingStock extends Render {
 		this.shadowSize = 0.5F;
 	}
 
+	/**Bigger = smoother but laggier.*/
+	private static final float PITCH_LAG_BLOCKS = 1.0F;
+	/** Clamp for the time constant in seconds. MIN limits how steppy it can look at speed. */
+	private static final float PITCH_TAU_MIN = 0.04F;
+	private static final float PITCH_TAU_MAX = 0.12F;
+
 	/**
 	 * Renders the Minecart.
 	 */
@@ -185,15 +191,13 @@ public class RenderRollingStock extends Render {
 		//if(cart.bogie!=null)cart.worldObj.spawnParticle("reddust", cart.bogie.posX, cart.bogie.posY, cart.bogie.posZ, 0.1, 0.4, 0.1);
 
 		//GL11.glRotatef(180.0F - yaw, 0.0F, 1.0F, 0.0F);
-		if (cart.bogieLoco != null)// || cart.bogieUtility[0]!=null){
-        {
-			GL11.glRotatef(-bodyPitch, 0.0F, 0.0F, 1.0F);
+		if (cart.bogieLoco != null) {
+			GL11.glRotatef(-bodyPitch, 0, 0, 1);
 		}
 		else
 		{
-			if(renderYVect != null)
-			{
-				GL11.glRotatef(-bodyPitch, 0.0F, 0.0F, 1.0F);
+			if (renderYVect != null) {
+				GL11.glRotatef(-bodyPitch, 0, 0, 1);
 			}
 			else{
 				GL11.glRotatef(-pitch, 0.0F, 0.0F, 1.0F);

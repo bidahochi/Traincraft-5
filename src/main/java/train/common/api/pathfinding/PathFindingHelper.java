@@ -1,10 +1,11 @@
 package train.common.api.pathfinding;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockAir;
 import net.minecraft.block.BlockRailBase;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import tmt.Vec3f;
@@ -20,16 +21,17 @@ import train.common.library.track.TrackSlopeParameters;
 import train.common.tile.TileTCRail;
 import train.common.tile.TileTCRailGag;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-
-import static train.common.library.track.TrackCellResolver.isRailBlockAt;
 
 /**Meant to simplifying updates for path finding by having a single dedicated location for shared path finding calculations
  *
  */
 public class PathFindingHelper
 {
+
+    private static final int[] RAIL_Y_SEARCH = {0, -1, 1, -2, 2};
     /**
      * Resolves the local ride surface for a rail block coordinate.
      *
@@ -82,11 +84,8 @@ public class PathFindingHelper
             entityMinecart.motionZ = Math.copySign(horizontalSpeed, entityMinecart.motionZ);
             entityMinecart.boundingBox.offset(0, 0 , Math.copySign(horizontalSpeed, entityMinecart.motionZ));
 
-            List boxes = entityMinecart.worldObj.getCollidingBoundingBoxes(entityMinecart, entityMinecart.boundingBox);
-            for(Object b : boxes){
-                if(!(b instanceof BlockRailBase) && !(b instanceof BlockTCRail) && !(b instanceof BlockTCRailGag) && !(b instanceof BlockAir)){
-                    return;
-                }
+            if (isObstructedByNonRail(entityMinecart, entityMinecart.boundingBox)) {
+                return;
             }
             entityMinecart.posX = (entityMinecart.boundingBox.minX + entityMinecart.boundingBox.maxX) / 2.0D;
             entityMinecart.posY = entityMinecart.boundingBox.minY + (double)entityMinecart.yOffset - (double)entityMinecart.ySize;
@@ -103,11 +102,8 @@ public class PathFindingHelper
             entityMinecart.motionZ = 0;
             entityMinecart.boundingBox.offset(entityMinecart.motionX, 0 , 0);
 
-            List boxes = entityMinecart.worldObj.getCollidingBoundingBoxes(entityMinecart, entityMinecart.boundingBox);
-            for(Object b : boxes){
-                if(!(b instanceof BlockRailBase) && !(b instanceof BlockTCRail) && !(b instanceof BlockTCRailGag) && !(b instanceof BlockAir)){
-                    return;
-                }
+            if (isObstructedByNonRail(entityMinecart, entityMinecart.boundingBox)) {
+                return;
             }
             entityMinecart.posX = (entityMinecart.boundingBox.minX + entityMinecart.boundingBox.maxX) / 2.0D;
             entityMinecart.posY = entityMinecart.boundingBox.minY + (double)entityMinecart.yOffset - (double)entityMinecart.ySize;
@@ -191,11 +187,8 @@ public class PathFindingHelper
         entityMinecart.motionZ = (directionZ / distanceNorm) * horizontalSpeed;
         entityMinecart.boundingBox.offset(Math.copySign(entityMinecart.motionX, entityMinecart.motionX), 0, Math.copySign(entityMinecart.motionZ, entityMinecart.motionZ));
 
-        List boxes = entityMinecart.worldObj.getCollidingBoundingBoxes(entityMinecart, entityMinecart.boundingBox);
-        for(Object b : boxes){
-            if(!(b instanceof BlockRailBase) && !(b instanceof BlockTCRail) && !(b instanceof BlockTCRailGag) && !(b instanceof BlockAir)){
-                return;
-            }
+        if (isObstructedByNonRail(entityMinecart, entityMinecart.boundingBox)) {
+            return;
         }
         entityMinecart.posX = (entityMinecart.boundingBox.minX + entityMinecart.boundingBox.maxX) / 2.0D;
         entityMinecart.posY = entityMinecart.boundingBox.minY + (double)entityMinecart.yOffset - (double)entityMinecart.ySize;
@@ -251,28 +244,30 @@ public class PathFindingHelper
         if (meta == 1) {
             posX ++;
         }
-        double normalizedSpeed = Math.sqrt(abstractTrains.motionX * abstractTrains.motionX + abstractTrains.motionZ * abstractTrains.motionZ);
+        double normalizedSpeed = Math.sqrt(abstractTrains.motionX * abstractTrains.motionX
+                + abstractTrains.motionZ * abstractTrains.motionZ);
         double railBaseY = getRailBaseY(posY, rail);
         boolean halfHeightSlope = rail != null && rail.getTrackType() != null
                 && rail.getTrackType().getCoreTrack().isHalfHeightSlope();
 
+        double dirX = Math.copySign(normalizedSpeed, abstractTrains.motionX);
+        double dirZ = Math.copySign(normalizedSpeed, abstractTrains.motionZ);
+
         if (meta == 2 || meta == 0) {
-            double delta = Math.abs(posZ - abstractTrains.posZ);
-            double rise = halfHeightSlope ? Math.tan(slopeAngle) * delta : Math.tan(slopeAngle * delta);
-            abstractTrains.setPosition(posX + 0.5D, Math.abs(railBaseY + rise + abstractTrains.yOffset + 0.3), abstractTrains.posZ);
-            abstractTrains.boundingBox.offset(0, 0, Math.copySign(normalizedSpeed, abstractTrains.motionZ));
+            double nextZ = abstractTrains.posZ + dirZ;
+            double rise = slopeRise(abstractTrains.worldObj, (int) Math.floor(posY), meta, true, posX,
+                    posZ, abstractTrains.posZ, nextZ, slopeAngle, slopeHeight, length, halfHeightSlope);
+            abstractTrains.setPosition(posX + 0.5D, railBaseY + rise + abstractTrains.yOffset + 0.2D, nextZ);
         }
         else if (meta == 1 || meta == 3) {
-            double delta = Math.abs(posX - abstractTrains.posX);
-            double rise = halfHeightSlope ? Math.tan(slopeAngle) * delta : Math.tan(slopeAngle * delta);
-            abstractTrains.setPosition(abstractTrains.posX, railBaseY + rise + abstractTrains.yOffset + 0.3, posZ + 0.5D);
-            abstractTrains.boundingBox.offset(Math.copySign(normalizedSpeed, abstractTrains.motionX), 0, 0);
-        } else {
+            double nextX = abstractTrains.posX + dirX;
+            double rise = slopeRise(abstractTrains.worldObj, (int) Math.floor(posY), meta, false, posZ,
+                    posX, abstractTrains.posX, nextX, slopeAngle, slopeHeight, length, halfHeightSlope);
+            abstractTrains.setPosition(nextX, railBaseY + rise + abstractTrains.yOffset + 0.2D, posZ + 0.5D);
+        }
+        else {
             return;
         }
-        abstractTrains.posX = (abstractTrains.boundingBox.minX + abstractTrains.boundingBox.maxX) / 2.0D;
-        abstractTrains.posY = abstractTrains.boundingBox.minY + (double) abstractTrains.yOffset - (double) abstractTrains.ySize;
-        abstractTrains.posZ = (abstractTrains.boundingBox.minZ + abstractTrains.boundingBox.maxZ) / 2.0D;
         normalizedSpeed = getSlopeAdjustedSpeed(abstractTrains, normalizedSpeed, slopeAngle);
 
         switch (meta)
@@ -398,20 +393,12 @@ public class PathFindingHelper
      * @param slopeLength horizontal slope length in blocks
      */
     public void moveOnTCDiagonalSlope(EntityMinecart abstractTrains, TileTCRail rail, int railY,
-            double slopeOriginX, double slopeOriginZ, double slopeAngle, double slopeHeight, int meta, double slopeLength) {
+                                      double slopeOriginX, double slopeOriginZ, double slopeAngle, double slopeHeight, int meta, double slopeLength) {
         double X_OFFSET = 0.5;
         double Z_OFFSET = 1.5;
-        double delta = Math.hypot(Math.abs(slopeOriginZ - abstractTrains.posZ),Math.abs(slopeOriginX - abstractTrains.posX));
-        double Y_OFFSET = Math.abs(getRailBaseY(railY, rail) + (Math.tan(slopeAngle) * delta) + abstractTrains.yOffset + 0.2);
-        Y_OFFSET = derailCheck(abstractTrains, slopeOriginX, Y_OFFSET, slopeOriginZ);
-
-        abstractTrains.setPosition(abstractTrains.posX, Y_OFFSET, abstractTrains.posZ); //change our Y-offset before moving on the diagonal
         double exitX = 0;
         double exitZ = 0;
-        double directionX;
-        double directionZ;
         double norm = Math.sqrt(abstractTrains.motionX * abstractTrains.motionX + abstractTrains.motionZ * abstractTrains.motionZ);
-        double distanceNorm;
 
         switch (meta)
         {
@@ -433,23 +420,81 @@ public class PathFindingHelper
                 break;
         }
 
-        directionX = exitX - abstractTrains.posX;
-        directionZ = exitZ - abstractTrains.posZ;
-        distanceNorm = Math.sqrt(directionX * directionX + directionZ * directionZ);
-        abstractTrains.motionX = (directionX / distanceNorm) * norm;
-        abstractTrains.motionZ = (directionZ / distanceNorm) * norm;
-        abstractTrains.boundingBox.offset(Math.copySign(abstractTrains.motionX, abstractTrains.motionX), 0, Math.copySign(abstractTrains.motionZ, abstractTrains.motionZ)); // keep the entity from reversing on itself by using the main entities motion for sign.
+        double directionX = exitX - abstractTrains.posX;
+        double directionZ = exitZ - abstractTrains.posZ;
+        double distanceNorm = Math.sqrt(directionX * directionX + directionZ * directionZ);
+        if (distanceNorm < 1.0E-6D) {
+            return;
+        }
+        double stepX = (directionX / distanceNorm) * norm;
+        double stepZ = (directionZ / distanceNorm) * norm;
 
-        //not sure what this is supposed to do. It works without it so...
-		/*List boxes = abstractTrains.worldObj.getCollidingBoundingBoxes(abstractTrains, abstractTrains.boundingBox);
-		for(Object b : boxes){
-			if(!(b instanceof BlockRailBase) && !(b instanceof BlockTCRail) && !(b instanceof BlockTCRailGag) && !(b instanceof BlockAir)){
-                return;
-			}
-		}*/
-        abstractTrains.posX = (abstractTrains.boundingBox.minX + abstractTrains.boundingBox.maxX) / 2.0D;
-        abstractTrains.posY = abstractTrains.boundingBox.minY + (double)abstractTrains.yOffset - (double)abstractTrains.ySize;
-        abstractTrains.posZ = (abstractTrains.boundingBox.minZ + abstractTrains.boundingBox.maxZ) / 2.0D;
+        double nextX = abstractTrains.posX + stepX;
+        double nextZ = abstractTrains.posZ + stepZ;
+
+        //Height for where the cart will be after this step.
+        double rise = diagonalSlopeRise(abstractTrains.worldObj, rail, railY, slopeOriginX, slopeOriginZ,
+                slopeAngle, slopeHeight, meta, abstractTrains.posX, abstractTrains.posZ, nextX, nextZ);
+        double newY = getRailBaseY(railY, rail) + rise + abstractTrains.yOffset + 0.2D;
+
+        abstractTrains.setPosition(nextX, newY, nextZ);
+
+        abstractTrains.motionX = stepX;
+        abstractTrains.motionZ = stepZ;
+    }
+
+    private static double diagonalDistanceFromLowEdge(int meta, double originX, double originZ, double x, double z) {
+        double ux;
+        double uz;
+        switch (meta) {
+            case 4: ux = -1.0D; uz = 1.0D; break;
+            case 5: ux = -1.0D; uz = -1.0D; break;
+            case 6: ux = 1.0D; uz = -1.0D; break;
+            default: ux = 1.0D; uz = 1.0D; break; // meta 7
+        }
+        double root2 = Math.sqrt(2.0D);
+
+        double along = ((x - (originX + 0.5D)) * ux + (z - (originZ + 0.5D)) * uz) / root2;
+        return along + 0.5D * root2;
+    }
+
+    private double diagonalSlopeRise(World w, TileTCRail rail, int railY, double originX, double originZ,
+                                     double slopeAngle, double slopeHeight, int meta,
+                                     double curX, double curZ, double nextX, double nextZ) {
+        double tanA = Math.tan(slopeAngle);
+        double rise = tanA * Math.max(0.0D, diagonalDistanceFromLowEdge(meta, originX, originZ, nextX, nextZ));
+        double riseNow = tanA * Math.max(0.0D, diagonalDistanceFromLowEdge(meta, originX, originZ, curX, curZ));
+
+        if (rise > riseNow && !diagonalSlopeContinues(w, rail, railY, meta, nextX, nextZ)) {
+            boolean nearTop = slopeHeight > 0.0D && riseNow >= slopeHeight * 0.5D;
+            rise = nearTop ? Math.min(rise, Math.max(riseNow, slopeHeight)) : Math.min(rise, riseNow);
+        }
+        return rise;
+    }
+
+    private boolean diagonalSlopeContinues(World w, TileTCRail rail, int railY, int meta, double nextX, double nextZ) {
+        if (rail == null) {
+            return true;
+        }
+        int nx = MathHelper.floor_double(nextX);
+        int nz = MathHelper.floor_double(nextZ);
+        int ry = findRailY(w, nx, railY, nz);
+        if (ry == Integer.MIN_VALUE) {
+            return false;
+        }
+        TileEntity te = w.getTileEntity(nx, ry, nz);
+        if (te instanceof TileTCRailGag) {
+            TileTCRailGag gag = (TileTCRailGag) te;
+            te = w.getTileEntity(gag.originX, gag.originY, gag.originZ);
+        }
+        if (!(te instanceof TileTCRail)) {
+            return false;
+        }
+        TileTCRail next = (TileTCRail) te;
+        if (next.xCoord == rail.xCoord && next.yCoord == rail.yCoord && next.zCoord == rail.zCoord) {
+            return true;
+        }
+        return TCRailTypes.isSlopeTrack(next) && next.getBlockMetadata() == meta;
     }
 
     //disabled for now until more time is available for fixing the problems it causes
@@ -648,20 +693,8 @@ public class PathFindingHelper
         int i = MathHelper.floor_double(entityMinecart.posX);
         int j = MathHelper.floor_double(entityMinecart.posY);
         int k = MathHelper.floor_double(entityMinecart.posZ);
+        return findRailY(worldObj, i, j, k) != Integer.MIN_VALUE;
 
-        if (isRailBlockAt(worldObj, i, j - 1, k))
-        {
-            j--;
-        }
-        else if (isRailBlockAt(worldObj, i, j + 1, k))
-        {
-            j++;
-        }
-        Block block = worldObj.getBlock(i, j, k);
-        if (BlockRailBase.func_150051_a(block) || TrackCellResolver.isTraincraftRailBlock(block))
-        {
-            return true;
-        }
         /* this is test/in-dev anti-derailment code.
 		Vec3f closest = null;
 		double dist = Double.MAX_VALUE;
@@ -684,7 +717,7 @@ public class PathFindingHelper
 			this.setPosition( closest.xCoord, closest.yCoord, closest.zCoord);
 			return true;
 		}*/
-        return false;
+        //return false;
     }
 
     public double getSlopeAdjustedSpeed(EntityMinecart abstractTrains, double normalizedSpeed, double slopeAngle)
@@ -886,5 +919,118 @@ public class PathFindingHelper
             }
         }
         return newRail;
+    }
+
+    public static boolean isAnyRail(Block b) {
+        return BlockRailBase.func_150051_a(b) || TrackCellResolver.isTraincraftRailBlock(b);
+    }
+
+    public static int findRailY(World w, int x, int y, int z) {
+        for (int dy : RAIL_Y_SEARCH) {
+            if (isAnyRail(w.getBlock(x, y + dy, z))) return y + dy;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * Like findRailY, but only accepts a rail the entity could actually be riding:
+     * the entity must sit above it, within the normal ride band. Rails above the entity never qualify.
+     */
+    public static int findRailYNear(World w, int x, int y, int z, double entityY) {
+        for (int dy : RAIL_Y_SEARCH) {
+            int ry = y + dy;
+            if (!isAnyRail(w.getBlock(x, ry, z))) continue;
+            double above = entityY - ry;
+            if (above >= 0.1D && above <= 3.5D) return ry;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    public static boolean slopeContinuesInto(World w, int x, int y, int z, int meta) {
+        int found = findRailY(w, x, y, z);
+        if (found == Integer.MIN_VALUE) return false;
+        TileEntity te = w.getTileEntity(x, found, z);
+        if (te instanceof TileTCRailGag) {
+            TileTCRailGag gag = (TileTCRailGag) te;
+            te = w.getTileEntity(gag.originX, gag.originY, gag.originZ);
+        }
+        return te instanceof TileTCRail
+                && TCRailTypes.isSlopeTrack((TileTCRail) te)
+                && ((TileTCRail) te).getBlockMetadata() == meta;
+    }
+
+    public static double slopeRise(World w, int j, int meta, boolean alongZ, double fixedCoord,
+                                   double baseEdge, double cur, double next,
+                                   double slopeAngle, double slopeHeight, double slopeLength, boolean halfHeightSlope) {
+        double side = Math.signum(cur - baseEdge);
+        if (side == 0.0D) side = Math.signum(next - baseEdge);
+        if (side == 0.0D) side = 1.0D;
+        double delta = side * (next - baseEdge);
+
+        boolean linear = slopeHeight > 0.0D && slopeLength > 0.0D;
+        boolean beyondTop = slopeLength > 0.0D && delta > slopeLength;
+        boolean beyondBase = delta < 0.0D;
+
+        if (beyondTop || beyondBase) {
+            int stepY = (int) Math.round(slopeHeight);
+            int nx = alongZ ? MathHelper.floor_double(fixedCoord) : MathHelper.floor_double(next);
+            int nz = alongZ ? MathHelper.floor_double(next) : MathHelper.floor_double(fixedCoord);
+            boolean continues = linear
+                    && slopeContinuesInto(w, nx, beyondTop ? j + stepY : j - stepY, nz, meta);
+            if (!continues) delta = beyondTop ? slopeLength : 0.0D;
+        }
+
+        if (linear) return slopeHeight / slopeLength * delta;
+        return halfHeightSlope ? Math.tan(slopeAngle) * delta : Math.tan(slopeAngle * delta);
+    }
+
+    private static boolean isObstructedByNonRail(EntityMinecart cart, AxisAlignedBB box) {
+        World w = cart.worldObj;
+        int x0 = MathHelper.floor_double(box.minX), x1 = MathHelper.floor_double(box.maxX);
+        int y0 = MathHelper.floor_double(box.minY), y1 = MathHelper.floor_double(box.maxY);
+        int z0 = MathHelper.floor_double(box.minZ), z1 = MathHelper.floor_double(box.maxZ);
+        List hits = new ArrayList();
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    Block b = w.getBlock(x, y, z);
+                    if (b.getMaterial() == Material.air) continue;
+                    if (BlockRailBase.func_150051_a(b) || TrackCellResolver.isTraincraftRailBlock(b)) continue;
+                    hits.clear();
+                    b.addCollisionBoxesToList(w, x, y, z, box, hits, cart);
+                    if (!hits.isEmpty()) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Correct for diagonal offset if the entity isn't perfectly aligned.
+     */
+    public static int[] findDiagonalNeighborColumn(World w, int x, int y, int z, double px, double pz) {
+        int sx = (px - x) >= 0.5D ? 1 : -1;
+        int sz = (pz - z) >= 0.5D ? 1 : -1;
+        int[][] order = { {sx, 0}, {0, sz}, {-sx, 0}, {0, -sz} };
+        for (int[] o : order) {
+            int nx = x + o[0];
+            int nz = z + o[1];
+            int ry = findRailY(w, nx, y, nz);
+            if (ry == Integer.MIN_VALUE) {
+                continue;
+            }
+            TileEntity te = w.getTileEntity(nx, ry, nz);
+            if (te instanceof TileTCRailGag) {
+                TileTCRailGag gag = (TileTCRailGag) te;
+                te = w.getTileEntity(gag.originX, gag.originY, gag.originZ);
+            }
+            if (te instanceof TileTCRail) {
+                TileTCRail t = (TileTCRail) te;
+                if (t.getBlockMetadata() > 3 && (TCRailTypes.isDiagonalTrack(t) || TCRailTypes.isSlopeTrack(t))) {
+                    return new int[] { nx, nz };
+                }
+            }
+        }
+        return null;
     }
 }
