@@ -10,9 +10,7 @@
 package com.jcirmodelsquad.tcjcir.models.trains; //Path where the model is located
 
 
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergB;
 import com.jcirmodelsquad.tcjcir.models.trucks.ModelBlombergBnew;
-import com.jcirmodelsquad.tcjcir.models.trucks.ModelTypeB;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -20,7 +18,6 @@ import tmt.ModelConverter;
 import tmt.ModelRendererTurbo;
 import tmt.Tessellator;
 import train.client.renderhelper.ModelRenderHelper;
-import train.common.api.AbstractTrains;
 import train.common.enums.BoxName;
 import train.common.library.Info;
 
@@ -1310,8 +1307,8 @@ public class ModelNRE3gs21b extends ModelConverter //Same as Filename
 		bodyModel[312].addBox(0F, 0F, 0F, 2, 0, 5, 0F); // Box 355
 		bodyModel[312].setRotationPoint(-14.5F, -4F, -11F);
 	}
-	ModelBlombergB theTrucks2 = new ModelBlombergB();
-	ModelTypeB theTrucks3 = new ModelTypeB();
+	//ModelBlombergB theTrucks2 = new ModelBlombergB();
+	//ModelTypeB theTrucks3 = new ModelTypeB();
 	ModelBlombergBnew theTrucks1 = new ModelBlombergBnew();
 
 	@Override
@@ -1319,7 +1316,7 @@ public class ModelNRE3gs21b extends ModelConverter //Same as Filename
 	{
 		ModelRenderHelper.renderModelWithRollingStockLightControls(bodyModel, entity, f5);
 
-		if (GetColor(entity) == 2346||GetColor(entity) == 2341||GetColor(entity) == 154325341||GetColor(entity) == 3457||GetColor(entity) == 3458||GetColor(entity) == 3455) {
+		if (GetColor(entity) == 2346||GetColor(entity) == 2341) {
 			Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation, "textures/trains/blombergB_2_Silver.png"));
 			GL11.glPushMatrix();
 			GL11.glTranslated(-1.55, -0.01, 0);
