@@ -1928,8 +1928,6 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				}
 				else
 				{
-					System.out.println("[EXIT gagNoTile] STOCK pos=" + posX + "," + posY + "," + posZ
-							+ " ijk=" + floor_posX + "," + floor_posY + "," + floor_posZ);
 					return;
 				}
 			}
@@ -1941,8 +1939,6 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 			}
 			else
 			{
-				System.out.println("[EXIT notTCRail] STOCK pos=" + posX + "," + posY + "," + posZ
-						+ " ijk=" + floor_posX + "," + floor_posY + "," + floor_posZ);
 				return;
 			}
 

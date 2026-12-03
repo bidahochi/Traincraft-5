@@ -387,8 +387,6 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 						tileEntity = this.worldObj.getTileEntity(tileGag.originX, tileGag.originY, tileGag.originZ);
 					}
 					else {
-						System.out.println("[EXIT <name>] BOGIE pos=" + posX + "," + posY + "," + posZ
-								+ " ijk=" + i + "," + j + "," + k + " block=" + block.getUnlocalizedName());
 						return;
 					}
 				}
@@ -499,12 +497,6 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 		}
 		double moved = Math.sqrt((posX - prevPosX) * (posX - prevPosX) + (posZ - prevPosZ) * (posZ - prevPosZ));
 		double want = Math.sqrt(motionX * motionX + motionZ * motionZ);
-		if (!worldObj.isRemote && want > 0.05 && moved < want * 0.5) {
-			System.out.println("[BOGIE STUCK] pos=" + posX + "," + posY + "," + posZ
-					+ " moved=" + moved + " want=" + want + " mot=" + motionX + "," + motionZ
-					+ " i,j,k=" + i + "," + j + "," + k + " block=" + block.getUnlocalizedName()
-					+ " isDerail=" + isDerail + " mainTrainPos=" + entityMainTrain.posX + "," + entityMainTrain.posY + "," + entityMainTrain.posZ);
-		}
 	}
 
 	@Override
