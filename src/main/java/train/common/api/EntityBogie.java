@@ -333,6 +333,20 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 			}
 		}
 
+		//Verify we aren't on a diagonal that is missing a tile before assuming we are derailed.
+		if (!BlockRailBase.func_150051_a(block) && !TrackCellResolver.isTraincraftRailBlock(block)) {
+			int[] col = PathFindingHelper.findDiagonalNeighborColumn(worldObj, i, j, k, posX, posZ);
+			if (col != null) {
+				i = col[0];
+				k = col[1];
+				int ry = PathFindingHelper.findRailY(worldObj, i, j, k);
+				if (ry != Integer.MIN_VALUE) {
+					j = ry;
+				}
+				block = worldObj.getBlock(i, j, k);
+			}
+		}
+
 		if (BlockRailBase.func_150051_a(block)) {
 			super.onUpdate();
 			if (!worldObj.isRemote) {
@@ -388,8 +402,6 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 					if (activeDetectors.isEmpty() == false) {
 						removeObsoleteDetectors(new LinkedList<>());
 					}
-					System.out.println("[EXIT <name>] BOGIE pos=" + posX + "," + posY + "," + posZ
-							+ " ijk=" + i + "," + j + "," + k + " block=" + block.getUnlocalizedName());
 					super.onUpdate();
 					return;
 				}
@@ -436,10 +448,6 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 					pathFindingHelper.moveOnTCDiagonal(this, tileRail, i, j, k, tileRail.xCoord, tileRail.zCoord, tileRail.getBlockMetadata(), tileRail.getRailLength());
 				}
 				else if (TCRailTypes.isSlopeTrack(tileRail)) {
-					System.out.println("[SLOPE] j=" + j + " tileY=" + tileRail.yCoord + " tileXZ=" + tileRail.xCoord + "," + tileRail.zCoord
-							+ " meta=" + tileRail.getBlockMetadata() + " angle=" + tileRail.slopeAngle + " height=" + tileRail.slopeHeight
-							+ " length=" + tileRail.slopeLength + " rideOff=" + tileRail.getTrackRideYOffset()
-							+ " pos=" + posX + "," + posY + "," + posZ);
 					moveOnTCSlope(tileRail, j, tileRail.xCoord, tileRail.zCoord, tileRail.slopeAngle, tileRail.slopeHeight, tileRail.slopeLength, tileRail.getBlockMetadata());
 				}
 			}

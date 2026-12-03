@@ -88,19 +88,6 @@ public class RenderRollingStock extends Render {
 		float bodyPitch = renderModeGUI ? (float) cart.anglePitchClient : cart.getClientBodyPitch(time);
 		float pitch = cart.prevRotationPitch + (cart.rotationPitch - cart.prevRotationPitch) * time;
 		Vec3 renderYVect = cart.yVector(var15, var17, var19);//only on TC rails
-		boolean onTCRail = renderYVect != null;
-		if (!renderModeGUI)
-		{
-			long nowMs = Minecraft.getSystemTime();
-			if (onTCRail)
-			{
-				cart.lastTCRailMs = nowMs;
-			}
-			else if (var23 == null && cart.lastTCRailMs != 0L && nowMs - cart.lastTCRailMs < 300L)
-			{
-				onTCRail = true; // brief lookup miss: keep the TC pitch path
-			}
-		}
 		if (var23 != null) {
 			Vec3 var25 = cart.func_70495_a(var15, var17, var19, 0.30000001192092896D);
 			Vec3 var26 = cart.func_70495_a(var15, var17, var19, -0.30000001192092896D);
@@ -205,43 +192,14 @@ public class RenderRollingStock extends Render {
 
 		//GL11.glRotatef(180.0F - yaw, 0.0F, 1.0F, 0.0F);
 		if (cart.bogieLoco != null) {
-			float targetPitch = (float) (cart.anglePitchClient / 60.0D * (180.0D / Math.PI)); // value is radians * 60
-			float drawPitch = renderModeGUI ? targetPitch : smoothPitch(cart, targetPitch);
-			GL11.glRotatef(-drawPitch, 0.0F, 0.0F, 1.0F);
+			GL11.glRotatef(-bodyPitch, 0, 0, 1);
 		}
 		else
 		{
-			if(onTCRail)
-			{
-				pitch = (float)cart.anglePitchClient/60;
-
-
-				float rawSign = 1.0F;
-				if(cart.rotationYawClientReal>-5 && cart.rotationYawClientReal<5) rawSign = -rawSign;
-				if(!cart.isClientInReverse && (cart.rotationYawClientReal>85 && cart.rotationYawClientReal<95)) rawSign = -rawSign;
-				if(cart.isClientInReverse && (cart.rotationYawClientReal<-265 && cart.rotationYawClientReal>-275)) rawSign = -rawSign;
-
-				double mdx = cart.posX - cart.lastTickPosX;
-				double mdz = cart.posZ - cart.lastTickPosZ;
-				boolean moving = mdx * mdx + mdz * mdz > 0.0004D;
-
-				pitch *= renderModeGUI ? rawSign : latchPitchSign(cart, rawSign, moving);
-				if (cart.dbgBranch == 2) System.out.println("[PITCH BRANCH] fallback -> TC id=" + cart.getEntityId());
-				cart.dbgBranch = 1;
-				if (!renderModeGUI && Math.abs(pitch - cart.dbgLastPitch) > 2.0F)
-					System.out.println("[PITCH JUMP] id=" + cart.getEntityId() + " target=" + pitch + " last=" + cart.dbgLastPitch
-							+ " raw=" + (cart.anglePitchClient / 60.0) + " yawReal=" + cart.rotationYawClientReal
-							+ " reverse=" + cart.isClientInReverse);
-				cart.dbgLastPitch = pitch;
-				if (!renderModeGUI) pitch = smoothPitch(cart, pitch);
-				GL11.glRotatef(pitch, 0.0F, 0.0F, 1.0F);
+			if (renderYVect != null) {
+				GL11.glRotatef(-bodyPitch, 0, 0, 1);
 			}
 			else{
-				if (cart.bogieLoco == null)
-				{
-					if (cart.dbgBranch == 1) System.out.println("[PITCH BRANCH] TC -> fallback id=" + cart.getEntityId() + " rotationPitch=" + cart.rotationPitch);
-					cart.dbgBranch = 2;
-				}
 				GL11.glRotatef(-pitch, 0.0F, 0.0F, 1.0F);
 			}
 		}

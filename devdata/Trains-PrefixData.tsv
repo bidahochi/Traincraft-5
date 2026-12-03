@@ -292,11 +292,6 @@ item.tc:minecartTwoBil	TwoBil	com.jcirmodelsquad.tcjcir.vehicles.locomotives.ele
 item.tc:minecartW_A11	SEC W-A11	com.jcirmodelsquad.tcjcir.vehicles.locomotives.eletric.ElectricW_A11	W_A11_
 item.tc:minecartW_A55	SEC W-A55	com.jcirmodelsquad.tcjcir.vehicles.locomotives.eletric.ElectricW_A55	W_A55_
 item.tc:minecartW_A55_Combine	SEC W-A55 Combine	com.jcirmodelsquad.tcjcir.vehicles.locomotives.eletric.ElectricW_A55_Combine	W_A55_Combine_
-item.tcmodern:100TonHopper	100 Ton Hopper	tcmodern.common.entities.freight.hoppers.Entity100TonHopper	100_Ton_Hopper_
-item.tcmodern:40TonWoodenHopper	40 Ton Wooden Hopper	tcmodern.common.entities.freight.hoppers.Entity40TonWoodenHopper	40_Ton_Wooden_Hopper_
-item.tcmodern:AC44CW	AC44CW	tcmodern.common.entities.diesel.EntityAC44CW	AC44CW_
-item.tcmodern:Allegheny	C&O Allegheny	tcmodern.common.entities.steam.EntityAllegheny	Allegheny_
-item.tcmodern:AlleghenyFront	C&O Allegheny Front	tcmodern.common.entities.steam.EntityAlleghenyFront	Allegheny_
 item.tc:minecartLocoDD35B	DD35 B Unit	train.common.entity.rollingStock.EntityBUnitDD35	dd35b_
 item.tc:minecartBoxCartPRR	Freight Box Cart PRR	train.common.entity.rollingStock.freight.EntityBoxCartPRR	PRR_X31a
 item.tc:minecartBoxCartUS	Freight Box Cart US	train.common.entity.rollingStock.freight.EntityBoxCartUS	boxCartUS_
@@ -306,12 +301,6 @@ item.tc:minecartCaboose3	Caboose Black	train.common.entity.rollingStock.workcart
 item.tc:minecartCabooseLogging	Caboose Logging	train.common.entity.rollingStock.workcart.EntityCabooseLogging	cabLogging_
 item.tc:minecartCabooseLoggingPRR	PRR Caboose Logging	train.common.entity.rollingStock.workcart.EntityCabooseLoggingPRR	PRRCaboose_
 item.tc:minecartCabooseWork	Work Caboose	train.common.entity.rollingStock.workcart.EntityCabooseWorkCart	workcaboose
-item.tcmodern:CnO Tender	C&O Tender	tcmodern.common.entities.tender.EntityCnOTender	CnOTender_
-item.tcmodern:EMC E3A	EMC E3A	tcmodern.common.entities.diesel.EntityEMCE3A	EMCE3A_
-item.tcmodern:EMC E3B	EMC E3B	tcmodern.common.entities.diesel.EntityEMCE3B	EMCE3B_
-item.tcmodern:EMD F3A	EMD F3A	tcmodern.common.entities.diesel.EntityEMDF3A	EMDF3A_
-item.tcmodern:EMD F3B	EMD F3B	tcmodern.common.entities.diesel.EntityEMDF3B	EMDF3B_
-item.tcmodern:F40ph	F40ph	tcmodern.common.entities.diesel.EntityF40ph	F40ph_
 item.tc:minecartFlatCartLogs_DB	Freight Flat Cart Logs DB	train.common.entity.rollingStock.freight.EntityFlatCarLogs_DB	flatCarLogs_DB_
 item.tc:minecartFlatCartRail_DB	Freight Flat Cart Rails DB	train.common.entity.rollingStock.freight.EntityFlatCarRails_DB	flatCarRails_DB_
 item.tc:minecartFlatCart_DB	Flat Cart DB	train.common.entity.rollingStock.freight.EntityFlatCar_DB	flatCar_DB_
@@ -355,16 +344,8 @@ item.tc:minecartFreightWagon_DB	Freight Wagon DB	train.common.entity.rollingStoc
 item.tc:minecartFreightWellcar	Freight Well Car	train.common.entity.rollingStock.freight.EntityFreightWellcar	wellcar_
 item.tc:minecartWood	Freight Flat Cart Log	train.common.entity.rollingStock.freight.EntityFreightWood	wood_Full
 item.tc:minecartFreightWood2	Freight Flat Logs	train.common.entity.rollingStock.freight.EntityFreightWood2	flatCartWood2
-item.tcmodern:GE U18B	GE U18B	tcmodern.common.entities.diesel.EntityGEU18B	GEU18B_
 item.tc:minecartGWRBrakeVan	GWR Toad Brake Van	train.common.entity.rollingStock.workcart.EntityGWRBrakeVan	GWRBrakeVan
-item.tcmodern:Handcar	Handcar	tcmodern.common.entities.electric.EntityHandcar	HandCar_
-item.tcmodern:HeavyweightBaggageCar	Heavyweight Baggage Car	tcmodern.common.entities.passenger.EntityHeavyweightBaggageCar	Heavyweight_Baggage_
-item.tcmodern:HeavyweightColonistCar	Heavyweight Colonist Car	tcmodern.common.entities.passenger.EntityHeavyweightColonistCar	Heavyweight_Colonist_
-item.tcmodern:HeavyweightCombineCar	Heavyweight Combine Car	tcmodern.common.entities.passenger.EntityHeavyweightCombineCar	Heavyweight_Combine_
-item.tcmodern:HeavyweightDinerCar	Heavyweight Diner Car	tcmodern.common.entities.passenger.EntityHeavyweightDinerCar	Heavyweight_Diner_
-item.tcmodern:HeavyweightTailCar	Heavyweight Tail Car	tcmodern.common.entities.passenger.EntityHeavyweightTailCar	Heavyweight_Tail_
 item.tc:minecartJukeBoxCart	JukeBox Cart	train.common.entity.rollingStock.EntityJukeBoxCart	jukebox
-item.tcmodern:l3aMohawk	L3a Mohawk	tcmodern.common.entities.steam.EntityL3aMohawk	l3a_mohawk_
 item.tc:minecartLoco44TonSwitcher	GE 44-ton Diesel switcher	train.common.entity.rollingStock.diesel.EntityLocoDiesel44TonSwitcher	loco_44tonswitcher_
 item.tc:minecartTrainBamboo	Bamboo Flatcar Engine	train.common.entity.rollingStock.diesel.EntityLocoDieselBamboo	loco_bamboo_
 item.tc:minecartCD742	Loco Diesel CD742	train.common.entity.rollingStock.diesel.EntityLocoDieselCD742	cd742_
@@ -434,18 +415,6 @@ item.tc:minecartLocoUSATCUK	Loco Steam USATCUK	train.common.entity.rollingStock.
 item.tc:minecartLocoUSATCUS	Loco Steam USATCUS	train.common.entity.rollingStock.steam.EntityLocoSteamUSATCUS	USATCUS
 item.tc:minecartLocoSteamVBShay	Loco Steam VB Shay	train.common.entity.rollingStock.steam.EntityLocoSteamVBShay	vbshay
 item.tc:minecartMailWagon_DB	Mail Wagon DB	train.common.entity.rollingStock.workcart.EntityMailWagen_DB	mailWagen_DB
-item.tcmodern:EMD Model 40	EMD Model 40	tcmodern.common.entities.diesel.EntityModel40	Model40_
-item.tcmodern:N&W Class A Front	N&W Class A Front	tcmodern.common.entities.steam.EntityNWClassAFront	NWClassA_
-item.tcmodern:N&W Class A	N&W Class A	tcmodern.common.entities.steam.EntityNWClassAMain	NWClassA_
-item.tcmodern:N&W Tender	N&W Tender	tcmodern.common.entities.tender.EntityNWTender	NWTender_
-item.tcmodern:N&W Y6b Front	N&W Y6b Front	tcmodern.common.entities.steam.EntityNWY6bFront	NWY6b_
-item.tcmodern:N&W Y6b	N&W Y6b	tcmodern.common.entities.steam.EntityNWY6bMain	NWY6b_
-item.tcmodern:NYC40ft3inTender	NYC 40ft 3in Tender	tcmodern.common.entities.tender.EntityNYC40ft3inTender	NYC40ft3inTender_
-item.tcmodern:NYC46ft4inTender	NYC 46ft 4in Tender	tcmodern.common.entities.tender.EntityNYC46ft4inTender	NYC46ft4inTender_
-item.tcmodern:NYCPT2Tender	NYC PT2 Tender	tcmodern.common.entities.tender.EntityNYCPT2Tender	NYCPT2Tender_
-item.tcmodern:Northwestern El24	Northwestern El24	tcmodern.common.entities.electric.EntityNorthwesternEl24	NorthwesternEI24_
-item.tcmodern:PRR Coast To Coast	PRR Coast To Coast Tender	tcmodern.common.entities.tender.EntityPRRCoastToCoastTender	PRRCoastToCoast_
-item.tcmodern:PRR T1	PRR T1	tcmodern.common.entities.steam.EntityPRRT1	PRR_T1_
 item.tc:minecartPassenger2	Passenger Small Black	train.common.entity.rollingStock.passenger.EntityPassenger2	passenger3_
 item.tc:minecartPassenger5	Passenger Green Long	train.common.entity.rollingStock.passenger.EntityPassenger5	passenger5_
 item.tc:minecartPassenger7	Passenger Short Green	train.common.entity.rollingStock.passenger.EntityPassenger7	passenger7_
@@ -475,10 +444,8 @@ item.tc:minecartPropagandaBritish	Propaganda Britain	train.common.entity.rolling
 item.tc:minecartPropagandaJapan	Propaganda Japan	train.common.entity.rollingStock.EntityPropagandaJapan	propaganda_Japan_
 item.tc:minecartPropagandaUs	Propaganda USA	train.common.entity.rollingStock.EntityPropagandaUS	propaganda_new_
 item.tc:minecartPropagandaUSSR	Propaganda USSR	train.common.entity.rollingStock.EntityPropagandaUSSR	propaganda_USSR_
-item.tcmodern:Radio Flyer Handcar	Radio Flyer Handcar	tcmodern.common.entities.electric.EntityRadioFlyer	RadioFlyer_
 item.tc:minecartStockCar	Stock Cart	train.common.entity.rollingStock.EntityStockCar	stockcar_
 item.tc:minecartDRWGStockCar	DRWG Stock Cart	train.common.entity.rollingStock.EntityStockCarDRWG	drwgstockcar
-item.tcmodern:Tamu8000	Tamu 8000	tcmodern.common.entities.freight.tanks.EntityTamu8000	Tamu_8000_
 item.tc:minecartWatertransp	Tank Lava	train.common.entity.rollingStock.tanker.EntityTankLava	lavacar_
 item.tc:minecartTankWagon	Tank Wagon Yellow	train.common.entity.rollingStock.tanker.EntityTankWagon	tankwagon
 item.tc:minecartTankWagon2	Tank Wagon Grey	train.common.entity.rollingStock.tanker.EntityTankWagon2	tankwagon2_

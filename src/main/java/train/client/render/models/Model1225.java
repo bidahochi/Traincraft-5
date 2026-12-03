@@ -10,16 +10,25 @@
 package train.client.render.models; //Path where the model is located
 
 import net.minecraft.entity.Entity;
+import org.lwjgl.opengl.GL11;
 import tmt.ModelConverter;
 import tmt.ModelRendererTurbo;
+import train.client.core.ClientProxy;
+import train.client.render.models.blocks.ModelLights;
+import train.client.render.models.blocks.ModelRing;
 
 public class Model1225 extends ModelConverter //Same as Filename
 {
 	int textureX = 512;
 	int textureY = 512;
+	private ModelRing ring;
+	private ModelLights lights;
 
 	public Model1225() //Same as Filename
 	{
+
+		ring = new ModelRing();
+		lights = new ModelLights();
 		bodyModel = new ModelRendererTurbo[1169];
 
 		initbodyModel_1();
@@ -30,19 +39,6 @@ public class Model1225 extends ModelConverter //Same as Filename
 
 
 		flipAll();
-	}
-
-	@Override
-	public void render(Entity entity, float f0, float f1, float f2, float f3, float f4, float scale){
-		super.render(entity, f0, f1, f2, f3, f4, scale);
-		//Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation,Info.trainsPrefix +"cd151_front_bogie.png"));
-		//GL11.glPushMatrix();
-		//GL11.glTranslatef(0f,0f,0);
-		//bogie.render();
-		//Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation,Info.trainsPrefix +"cd151_rear_bogie.png"));
-		//GL11.glTranslatef(0f,-0.05f,0);
-		//bogie.render();
-		//GL11.glPopMatrix();
 	}
 
 	private void initbodyModel_1()
@@ -4805,5 +4801,97 @@ public class Model1225 extends ModelConverter //Same as Filename
 
 		bodyModel[1168].addShapeBox(0F, 0F, 0F, 2, 1, 1, 0F,0F, 0.75F, -0.25F, -0.5F, 0.75F, -0.25F, -0.5F, 0.75F, -0.15F, 0F, 0.75F, -0.15F, 0F, 0.25F, -0.25F, -0.5F, 0.25F, -0.25F, -0.5F, 0.25F, -0.15F, 0F, 0.25F, -0.15F); // Box 1169
 		bodyModel[1168].setRotationPoint(4.25F, -8F, -7.95F);
+	}
+
+	@Override
+	public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5) {
+		super.render(entity, f, f1, f2, f3, f4, f5);
+
+		if (ClientProxy.isHoliday()) {
+			GL11.glPushMatrix();
+			GL11.glTranslatef(3.25f, -1.625f, -0.0625f);
+			GL11.glRotatef(180, 1, 0, 0);
+			GL11.glScalef(0.8f, 0.8f, 0.8f);
+			ring.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(-1.825f, -1.25f, -0.775f);
+			GL11.glRotatef(180f,0,0,1);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(-0.705f, -1.25f, -0.775f);
+			GL11.glRotatef(180f,0,0,1);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(0.415f, -1.25f, -0.775f);
+			GL11.glRotatef(180f,0,0,1);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(1.535f, -1.25f, -0.775f);
+			GL11.glRotatef(180f,0,0,1);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(2.655f, -1.15f, -0.775f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(10f, 0, 0, 1);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+
+
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(-1.825f, -1.25f, 0.65f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(180f,0,1,0);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(-0.705f, -1.25f, 0.65f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(180f,0,1,0);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(0.415f, -1.25f, 0.65f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(180f,0,1,0);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(1.535f, -1.25f, 0.65f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(180f,0,1,0);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(2.655f, -1.15f, 0.65f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(180f,0,1,0);
+			GL11.glRotatef(-10f, 0, 0, 1);
+			lights.render(5);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glTranslatef(3.75f,-0.5f,-0.0625f);
+			GL11.glRotatef(180f,0,0,1);
+			GL11.glRotatef(90f,0,1,0);
+			GL11.glRotatef(5f,1,0,0);
+			lights.render(5);
+			GL11.glPopMatrix();
+		}
 	}
 }
