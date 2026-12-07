@@ -17,7 +17,7 @@ public class PacketRollingStockRotation implements IMessage {
 
 	int entityID;
 	int rotationYawServer;
-	int realRotation;
+	float realRotation;
 	int anglePitch;
 	int posY;
 	boolean isInReverse;
@@ -28,7 +28,7 @@ public class PacketRollingStockRotation implements IMessage {
 
 		this.entityID = entity.getEntityId();
 		this.rotationYawServer = (int) entity.rotationYaw; // Don't even ASK ME why we do this. Probably an attempt to reduce Packet size, but at what cost of precision..?
-		this.realRotation = (int) entity.serverRealRotation;
+		this.realRotation = entity.serverRealRotation;
 		this.anglePitch = anglePitch;
 		this.posY = Float.floatToIntBits((float) entity.posY); // improved accuracy with no usage increase
 		this.isInReverse = entity.isServerInReverse;
@@ -43,6 +43,9 @@ public class PacketRollingStockRotation implements IMessage {
 		this.anglePitch = bbuf.readInt();
 		this.posY = bbuf.readInt();
 		this.isInReverse = bbuf.readBoolean();
+		if (bbuf.readableBytes() == 1) {
+			this.realRotation += bbuf.readByte() / 128.0F;
+		}
 	}
 
 	@Override
@@ -50,10 +53,12 @@ public class PacketRollingStockRotation implements IMessage {
 
 		bbuf.writeInt(this.entityID);
 		bbuf.writeInt(this.rotationYawServer);
-		bbuf.writeInt(this.realRotation);
+		bbuf.writeInt((int) this.realRotation);
 		bbuf.writeInt(this.anglePitch);
 		bbuf.writeInt(this.posY);
 		bbuf.writeBoolean(this.isInReverse);
+		// Preserve the legacy prefix and send sub-degree body yaw in one signed byte.
+		bbuf.writeByte((int) ((realRotation % 1.0F) * 128));
 	}
 
 	public static class Handler implements IMessageHandler<PacketRollingStockRotation, IMessage> {

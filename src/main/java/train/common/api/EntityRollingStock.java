@@ -159,6 +159,7 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 	private double rollingPitch;
 	private float previousClientBodyYaw;
 	private float clientBodyYaw;
+	private float lastSampledBodyYaw;
 	private float previousClientBodyPitch;
 	private float clientBodyPitch;
 	@SideOnly(Side.CLIENT)
@@ -379,7 +380,7 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		prevRotationYaw = rotationYaw;
 		rotationYawClient = rotationYaw;
 		rotationYawClientReal = additionalData.readFloat();
-		previousClientBodyYaw = clientBodyYaw = rotationYawClientReal;
+		lastSampledBodyYaw = previousClientBodyYaw = clientBodyYaw = rotationYawClientReal;
 		previousClientBodyPitch = clientBodyPitch = (float) anglePitchClient;
 	}
 
@@ -770,6 +771,21 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 
 	public void setYFromServer(double posYServer) {
 		this.posYFromServer = posYServer;
+	}
+
+	private void updateClientBodyRotation()
+	{
+		previousClientBodyYaw = clientBodyYaw;
+		previousClientBodyPitch = clientBodyPitch;
+		// Rotation arrives every two ticks. Spread each change over both, taking the short arc.
+		float sampledYaw = lastSampledBodyYaw
+				+ MathHelper.wrapAngleTo180_float(rotationYawClientReal - lastSampledBodyYaw) * 0.5F;
+		lastSampledBodyYaw = rotationYawClientReal;
+		// The averaged heading already trails by a tick. Match the remaining position interpolation.
+		int steps = rollingX != posX || rollingZ != posZ ? Math.max(1, rollingturnProgress - 1) : 1;
+		clientBodyYaw = sampledYaw + MathHelper.wrapAngleTo180_float(previousClientBodyYaw - sampledYaw)
+				* ((steps - 1.0F) / steps);
+		clientBodyPitch = (float) anglePitchClient;
 	}
 
 	public float getClientBodyYaw(float partialTick)
@@ -1372,10 +1388,7 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		if (worldObj.isRemote) {
 			clientTicks++;
 			// Seats and rendering share one rotation snapshot per tick.
-			previousClientBodyYaw = clientBodyYaw;
-			previousClientBodyPitch = clientBodyPitch;
-			clientBodyYaw = rotationYawClientReal;
-			clientBodyPitch = (float) anglePitchClient;
+			updateClientBodyRotation();
 			//rotationYaw = (float) rotationYawClient;
 			if (rollingturnProgress > 0) {
 				rotationYaw = (float) rotationYawClient;
