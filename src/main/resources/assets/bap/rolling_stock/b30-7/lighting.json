@@ -48,6 +48,12 @@
         },
         "marker_booster_ssw_body_26": {
           "preset": "marker_light"
+        },
+        "headlight_f_u": {
+          "preset": "headlight"
+        },
+        "headlight_f_l": {
+          "preset": "headlight"
         }
       }
     }
