@@ -59,31 +59,7 @@ public class TrainsOnClick
 
 				} else {
 					playerEntity.addChatMessage(new ChatComponentText("Reset, click again to couple new cart to this one"));
-					train.Link1 = -1;
-					train.Link2 = -1;
-					if (train.cartLinked1 != null && train.cartLinked1.Link1 == train.getUniqueTrainID())
-						train.cartLinked1.Link1 = -1;
-					if (train.cartLinked1 != null && train.cartLinked1.Link2 == train.getUniqueTrainID())
-						train.cartLinked1.Link2 = -1;
-					if (train.cartLinked2 != null && train.cartLinked2.Link1 == train.getUniqueTrainID())
-						train.cartLinked2.Link1 = -1;
-					if (train.cartLinked2 != null && train.cartLinked2.Link2 == train.getUniqueTrainID())
-						train.cartLinked2.Link2 = -1;
-
-					if (train.cartLinked1 != null && train.cartLinked1.cartLinked1 != null && train.cartLinked1.cartLinked1.equals(train))
-						train.cartLinked1.cartLinked1 = null;
-					if (train.cartLinked1 != null && train.cartLinked1.cartLinked2 != null && train.cartLinked1.cartLinked2.equals(train))
-						train.cartLinked1.cartLinked2 = null;
-					if (train.cartLinked2 != null && train.cartLinked2.cartLinked2 != null && train.cartLinked2.cartLinked2.equals(train))
-						train.cartLinked2.cartLinked2 = null;
-					if (train.cartLinked2 != null && train.cartLinked2.cartLinked1 != null && train.cartLinked2.cartLinked1.equals(train))
-						train.cartLinked2.cartLinked1 = null;
-
-
-					train.cartLinked1 = null;
-					train.cartLinked2 = null;
-					train.isAttaching = false;
-					train.isAttached = false;
+					((EntityRollingStock) train).unLink();
 
 					if (((EntityRollingStock) train).trainHandler != null) {
 						((EntityRollingStock) train).trainHandler.resetTrain();

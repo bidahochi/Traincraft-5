@@ -117,8 +117,11 @@ public final class TrackAttachmentRenderer
 		{
 			GL11.glEnable(GL11.GL_BLEND);
 			float alpha = validPlacement ? VALID_PREVIEW_ALPHA : INVALID_PREVIEW_ALPHA;
-			EXTBlendColor.glBlendColorEXT(1.0F, 1.0F, 1.0F, alpha);
-			GL11.glBlendFunc(EXTBlendColor.GL_CONSTANT_ALPHA_EXT,
+			float previewRed = validPlacement ? 0.0F : alpha;
+			float previewGreen = validPlacement ? alpha : 0.0F;
+			// Tint during blending because attachment models set their own material colors.
+			EXTBlendColor.glBlendColorEXT(previewRed, previewGreen, 0.0F, alpha);
+			GL11.glBlendFunc(EXTBlendColor.GL_CONSTANT_COLOR_EXT,
 					EXTBlendColor.GL_ONE_MINUS_CONSTANT_ALPHA_EXT);
 			GL11.glDepthMask(false);
 			GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);

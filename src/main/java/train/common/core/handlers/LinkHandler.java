@@ -11,6 +11,7 @@ import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import train.common.api.AbstractTrains;
 import train.common.api.EntityRollingStock;
+import train.common.api.RollingStockCouplings;
 
 import java.util.List;
 
@@ -201,8 +202,33 @@ public class LinkHandler {
 	/**
 	 * Attaching to colliding carts
 	 */
-	public void addStake(EntityRollingStock cart1, EntityRollingStock cart2, boolean byPlayer) {
-		if (worldObj.isRemote) {
+	public void addStake(EntityRollingStock cart1, EntityRollingStock cart2, boolean byPlayer)
+	{
+		if (worldObj.isRemote || (cart1 == cart2) || cart1.isDead || cart2.isDead
+				|| areLinked(cart1, cart2))
+		{
+			return;
+		}
+		int firstStockSlot = 0;
+		if (RollingStockCouplings.hasLink(cart1, 1) == false)
+		{
+			firstStockSlot = 1;
+		}
+		else if (RollingStockCouplings.hasLink(cart1, 2) == false)
+		{
+			firstStockSlot = 2;
+		}
+		int secondStockSlot = 0;
+		if (RollingStockCouplings.hasLink(cart2, 1) == false)
+		{
+			secondStockSlot = 1;
+		}
+		else if (RollingStockCouplings.hasLink(cart2, 2) == false)
+		{
+			secondStockSlot = 2;
+		}
+		if ((firstStockSlot == 0) || (secondStockSlot == 0))
+		{
 			return;
 		}
 			distanceBehindCart = cart1.getLinkageDistance((EntityMinecart) cart1);
@@ -279,41 +305,8 @@ public class LinkHandler {
 				}
 				//System.out.println(d2);
 				if (MathHelper.sqrt_double((d * d) + (d1 * d1)) <= distanceBehindCart) {
-					/**
-					 * attach only if the link is free, each cart has two link obviously
-					 */
-					
-					
-					
-					if (cart1.Link1 == 0 || cart1.Link1 == -1) {
-						cart1.Link1 = cart2.getUniqueTrainID();
-						//System.out.println(cart1.Link1+" 1 "+cart2.getUniqueTrainID());
-
-					}
-					else if (cart1.Link2 == 0 || cart1.Link2 == -1) {
-						cart1.Link2 = cart2.getUniqueTrainID();
-						//System.out.println(cart1.Link2+" 2 "+cart2.getUniqueTrainID());
-					}
-					if (cart1.cartLinked1 == null) {
-						cart1.cartLinked1 = cart2;
-					}
-					else if (cart1.cartLinked2 == null) {
-						cart1.cartLinked2 = cart2;
-					}
-
-					if (cart2.Link1 == 0 || cart2.Link1 == -1) {
-						cart2.Link1 = cart1.getUniqueTrainID();
-					}
-					else if (cart2.Link2 == 0 || cart2.Link2 == -1) {
-						cart2.Link2 = cart1.getUniqueTrainID();
-					}
-
-					if (cart2.cartLinked1 == null) {
-						cart2.cartLinked1 = cart1;
-					}
-					else if (cart2.cartLinked2 == null) {
-						cart2.cartLinked2 = cart1;
-					}
+					RollingStockCouplings.setLink(cart1, firstStockSlot, cart2);
+					RollingStockCouplings.setLink(cart2, secondStockSlot, cart1);
 
 					if(!cart1.RollingStock.contains(cart2)){
 						cart1.RollingStock.add(cart2);
@@ -332,7 +325,8 @@ public class LinkHandler {
 
 					cart1.isAttached = true;
 
-					if (cart2.cartLinked1.trainHandler != null) {
+					if ((cart2.cartLinked1 != null) && (cart2.cartLinked1.trainHandler != null))
+					{
 						EntityRollingStock.allTrains.remove(cart2.cartLinked1.trainHandler);
 						cart2.cartLinked1.trainHandler.getTrains().clear();
 						//System.out.println("clearing linked 1");
@@ -355,24 +349,15 @@ public class LinkHandler {
 			}
 	}
 
-	/**
-	 * testing if the carts are registered as linked
-	 * 
-	 * @param cart1
-	 * @param cart2
-	 * @return
-	 */
-	public boolean areLinked(Entity cart1, Entity cart2) {
-		if (!(cart1 instanceof AbstractTrains) || !(cart2 instanceof AbstractTrains)){
+	/** Returns whether either stock identifies the other as a coupling partner. */
+	public boolean areLinked(Entity cart1, Entity cart2)
+	{
+		if (((cart1 instanceof AbstractTrains) == false) || ((cart2 instanceof AbstractTrains) == false))
+		{
 			return false;
 		}
-		// Debug purpose
-		/* System.out.println("cart1.getID() "+ ((AbstractTrains)cart1).getID()); System.out.println("cart2.getID() "+ ((AbstractTrains)cart2).getID()); System.out.println("cart1 link1 " + ((AbstractTrains)cart1).Link1); System.out.println("cart1 link2 " + ((AbstractTrains)cart1).Link2); System.out.println("cart2 link1 " + ((AbstractTrains)cart2).Link1); System.out.println("cart2 link2 " + ((AbstractTrains)cart2).Link2); */
-		/**
-		 * testing if the ID of the cart1 is registered as attached to the cart2 same with cart2 attached to cart1
-		 */
-		return ((((AbstractTrains) cart2).getUniqueTrainID() == ((AbstractTrains) cart1).Link1) || (((AbstractTrains) cart2).getUniqueTrainID() == ((AbstractTrains) cart1).Link2)) ||
-				((((AbstractTrains) cart1).getUniqueTrainID() == ((AbstractTrains) cart2).Link1) || (((AbstractTrains) cart1).getUniqueTrainID() == ((AbstractTrains) cart2).Link2));
+		return (cart1 != cart2) && (RollingStockCouplings.references((AbstractTrains) cart1, (AbstractTrains) cart2)
+				|| RollingStockCouplings.references((AbstractTrains) cart2, (AbstractTrains) cart1));
 	}
 
 	/**
@@ -504,18 +489,17 @@ public class LinkHandler {
 					}
 				}
 				
-				//if(cart1.cartLinked1!=null && cart1.cartLinked1.un)
-				if(linkIndex==1){
-					this.freeLink1(cart1);
-					this.freeLink1(cart2);
-				}
-				if(linkIndex==2){
-					this.freeLink2(cart1);
-					this.freeLink2(cart2);
-				}
+				RollingStockCouplings.disconnect(cart1, cart2);
 				return;
 			}
 			double vecNorm = MathHelper.sqrt_double(vecX * vecX + vecZ * vecZ);
+			// Coincident coupling points have no direction. Normalizing them would
+			// inject NaN into both cars and then into the rest of the consist.
+			double minimumCouplingVectorLength = 0.0000001D;
+			if ((Double.isFinite(vecNorm) == false) || (vecNorm < minimumCouplingVectorLength))
+			{
+				return;
+			}
 
 			double unitX = vecX / vecNorm;
 			double unitZ = vecZ / vecNorm;

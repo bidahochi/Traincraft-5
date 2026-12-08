@@ -990,52 +990,10 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		setDamage(getDamage() + getDamage() * 10);
 	}
 
-	public void unLink(){
-		if (this.isAttached) {
-			if (this.cartLinked1 != null) {
-				if (cartLinked1.Link1 == this.uniqueID) {
-					cartLinked1.Link1 = 0;
-					cartLinked1.cartLinked1 = null;
-					if(cartLinked1.RollingStock!=null)
-                    {cartLinked1.RollingStock.clear();
-                    }
-					//System.out.println("clear cartLinked1 link1");
-				}
-				else
-                { if (cartLinked1.Link2 == this.uniqueID) {
-					cartLinked1.Link2 = 0;
-					cartLinked1.cartLinked2 = null;
-					if(cartLinked1.RollingStock!=null)
-                        {cartLinked1.RollingStock.clear();
-                        }
-					//System.out.println("clear cartLinked1 link2");
-				}
-			}
-            }
-			if (this.cartLinked2 != null) {
-				if (cartLinked2.Link1 == this.uniqueID) {
-					cartLinked2.Link1 = 0;
-					cartLinked2.cartLinked1 = null;
-					if(cartLinked2.RollingStock!=null)
-                    {cartLinked2.RollingStock.clear();
-                    }
-					//System.out.println("clear cartLinked2 link1");
-				}
-				else
-                { if (cartLinked2.Link2 == this.uniqueID) {
-					cartLinked2.Link2 = 0;
-					cartLinked2.cartLinked2 = null;
-					if(cartLinked2.RollingStock!=null)
-                        {cartLinked2.RollingStock.clear();
-                        }
-					//System.out.println("clear cartLinked2 link2");
-				}
-			}
-            }
-			this.cartLinked1 = null;
-			this.cartLinked2 = null;
-			this.isAttached = false;
-		}
+	/** Disconnects both partners and invalidates derived consist membership. */
+	public void unLink()
+	{
+		RollingStockCouplings.unlinkAll(this);
 	}
 
 
@@ -1046,27 +1004,6 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		seatManager.clearProxies();
 		super.setDead();
 		this.unLink();
-		if (trainHandler != null) {
-			if (trainHandler.getTrains() != null) {
-				for (int i2 = 0; i2 < trainHandler.getTrains().size(); i2++) {
-					if ((trainHandler.getTrains().get(i2)) instanceof Locomotive) {
-						trainHandler.getTrains().get(i2).cartLinked1 = null;
-						trainHandler.getTrains().get(i2).Link1 = 0;
-						trainHandler.getTrains().get(i2).cartLinked2 = null;
-						trainHandler.getTrains().get(i2).Link2 = 0;
-					}
-					if ((trainHandler.getTrains().get(i2)) != this) {
-						if (trainHandler != null && trainHandler.getTrains() != null && trainHandler.getTrains().get(i2) != null && trainHandler.getTrains().get(i2).trainHandler != null && trainHandler.getTrains().get(i2).trainHandler.getTrains() != null)
-                        { trainHandler.getTrains().get(i2).trainHandler.getTrains().clear();
-					}
-					}
-				}
-			}
-		}
-		if (trainHandler != null && trainHandler.getTrains().size() <= 1) {
-			trainHandler.getTrains().clear();
-			allTrains.remove(trainHandler);
-		}
 		if (this.bogieLoco != null) {
 			bogieLoco.setDead();
 			bogieLoco.isDead = true;
@@ -1420,30 +1357,11 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		 * if(this.updateTicks<5){
 		 * System.out.println(this.getID()+" "+this.entityName); }
 		 */
-		/**
-		 * As entities can't be registered in nbttagcompound I had to setup this
-		 * system... When world loads, only the (double) Link1 and Link2 are
-		 * known. This method search for the entity with the ID corresponding to
-		 * Link1 or Link2 When it finds it, (EntityRollingStock)cartLinked1 and
-		 * cartLinked2 will be updated accordingly
-		 */
-		if (addedToChunk && ((this.cartLinked1 == null && this.Link1 != 0) || (this.cartLinked2 == null && this.Link2 != 0))) {
-			list = worldObj.getEntitiesWithinAABBExcludingEntity(this, boundingBox.expand(15, 15, 15));
-			//System.out.println("link " + this.uniqueID + " " + this + " to " + this.Link1 + " " + this.Link2);
-			if (list != null && list.size() > 0) {
-				for (Object entity : list) {
-					if (entity instanceof EntityRollingStock) {
-						if (((EntityRollingStock) entity).uniqueID == this.Link1) {
-							this.cartLinked1 = (EntityRollingStock) entity;
-						}
-						else
-                        { if (((EntityRollingStock) entity).uniqueID == this.Link2) {
-							this.cartLinked2 = (EntityRollingStock) entity;
-						}
-					}
-				}
-			}
-		}
+		// UUIDs survive reloads; unresolved legacy IDs migrate when their partner loads.
+		if (addedToChunk && (RollingStockCouplings.hasLink(this, 1)
+				|| RollingStockCouplings.hasLink(this, 2) || (cartLinked1 != null) || (cartLinked2 != null)))
+		{
+			RollingStockCouplings.resolveLinks(this);
         }
 
 		prevPosX = posX;
@@ -1650,7 +1568,9 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 		MinecraftForge.EVENT_BUS.post(new MinecartUpdateEvent(this, floor_posX, floor_posY, floor_posZ));
 		//setBoundingBoxSmall(posX, posY, posZ, 0.98F, 0.7F);
 		numLaps++;
-		if ((this instanceof Locomotive) && (this.Link1 == 0) && (this.Link2 == 0) && numLaps > 700) {
+		if ((this instanceof Locomotive) && (RollingStockCouplings.hasLink(this, 1) == false)
+				&& (RollingStockCouplings.hasLink(this, 2) == false) && (numLaps > 700))
+		{
 			this.RollingStock.clear();
 		}
 

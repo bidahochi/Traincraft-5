@@ -13,6 +13,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import org.lwjgl.opengl.EXTBlendColor;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
 import train.client.render.RenderTCRail;
@@ -166,7 +167,13 @@ public class CustomRenderHandler
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushMatrix();
         GL11.glTranslated(targetX - cameraX, previewY - cameraY, targetZ - cameraZ);
+        // Placement tint and alpha must not inherit fixed-function material lighting.
+        GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_BLEND);
+        // Track models can set their own vertex colors. Apply the placement tint during blending as well.
+        EXTBlendColor.glBlendColorEXT(previewRed * previewAlpha, previewGreen * previewAlpha,
+                previewBlue * previewAlpha, previewAlpha);
+        GL11.glBlendFunc(EXTBlendColor.GL_CONSTANT_COLOR_EXT, EXTBlendColor.GL_ONE_MINUS_CONSTANT_ALPHA_EXT);
 
         EnumCoreTrack core = track.getCoreTrack();
         switch (core)

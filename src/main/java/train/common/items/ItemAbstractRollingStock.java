@@ -789,14 +789,12 @@ public abstract class ItemAbstractRollingStock extends ItemMinecart implements I
                 }
                 rollingStock.mass = getMass();
 
-                int uniID = -1;
+                // Placement creates a new, uncoupled entity in every game mode. Never
+                // reuse an item's saved identity: copied items must not alias its links.
+                // World NBT loading still preserves the identity of an existing car.
+                int placedTrainId = rollingStock.setNewUniqueID(rollingStock.getEntityId());
                 if (itemStack.hasTagCompound()) {
                     NBTTagCompound var5 = itemStack.getTagCompound();
-                    uniID = var5.getInteger("uniqueID");
-                    if (uniID != -1)
-                        rollingStock.uniqueID = uniID;
-                    if (uniID != -1)
-                        rollingStock.getEntityData().setInteger("uniqueID", uniID);
                     trainCreator = var5.getString("trainCreator");
                     trainColor = var5.getInteger("trainColor");
                     trainNote = var5.getString("trainNote");
@@ -818,9 +816,15 @@ public abstract class ItemAbstractRollingStock extends ItemMinecart implements I
                     }
                 }
                 if (player != null)
-                    rollingStock.setInformation(((ItemAbstractRollingStock) itemStack.getItem()).getTrainType(), player.getDisplayName(), trainCreator, (itemStack.getItem()).getItemStackDisplayName(itemStack), uniID);
+                {
+                    rollingStock.setInformation(((ItemAbstractRollingStock) itemStack.getItem()).getTrainType(),
+                            player.getDisplayName(), trainCreator, itemStack.getItem().getItemStackDisplayName(itemStack), placedTrainId);
+                }
                 if (player == null)
-                    rollingStock.setInformation(((ItemAbstractRollingStock) itemStack.getItem()).getTrainType(), "", trainCreator, (itemStack.getItem()).getItemStackDisplayName(itemStack), uniID);
+                {
+                    rollingStock.setInformation(((ItemAbstractRollingStock) itemStack.getItem()).getTrainType(),
+                            "", trainCreator, itemStack.getItem().getItemStackDisplayName(itemStack), placedTrainId);
+                }
 
                 if (ConfigHandler.SHOW_POSSIBLE_COLORS && rollingStock.acceptedColors != null && rollingStock.acceptedColors.size() > 0)
                 {
