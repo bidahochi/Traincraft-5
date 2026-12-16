@@ -22,10 +22,10 @@ public abstract class AbstractBase45DegreeTurnTCTrack extends AbstractTrackModel
         list10x22_45DegreeTurn = getDisplayList("track/curve/45-deg/10x22_" + rotation + ".obj");
     }
 
-    public final void render3x4() { GL11.glCallList(list3x4_45DegreeTurn);}
-    public final void render3x6() {GL11.glCallList(list3x6_45DegreeTurn);}
-    public final void render4x8() {GL11.glCallList(list4x8_45DegreeTurn);}
-    public final void render5x11() {GL11.glCallList(list5x11_45DegreeTurn);}
-    public final void render9x20() {GL11.glCallList(list9x20_45DegreeTurn);}
-    public final void render10x22(){GL11.glCallList(list10x22_45DegreeTurn);}
+    public final void render3x4() { callList(list3x4_45DegreeTurn);}
+    public final void render3x6() {callList(list3x6_45DegreeTurn);}
+    public final void render4x8() {callList(list4x8_45DegreeTurn);}
+    public final void render5x11() {callList(list5x11_45DegreeTurn);}
+    public final void render9x20() {callList(list9x20_45DegreeTurn);}
+    public final void render10x22(){callList(list10x22_45DegreeTurn);}
 }

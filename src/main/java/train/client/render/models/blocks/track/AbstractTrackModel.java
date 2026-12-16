@@ -17,4 +17,15 @@ public abstract class AbstractTrackModel
     {
         return TrackDisplayListCache.get(Info.modelPrefix + modelPath);
     }
+
+    /**
+     * Draws a cached model display list. Curved slopes intercept this call to reuse a flat turn's placement transforms
+     * while drawing a bent copy of its model.
+     *
+     * @param displayList display list to draw
+     */
+    protected static void callList(int displayList)
+    {
+        TrackDisplayListInterceptor.callList(displayList);
+    }
 }

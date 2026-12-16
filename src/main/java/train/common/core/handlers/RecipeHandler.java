@@ -22,6 +22,7 @@ import train.common.items.ItemInterchangeTransferReportBoard;
 import train.common.items.RailVariants;
 import train.common.library.BlockIDs;
 import train.common.library.ItemIDs;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.EnumCoreTrack;
 import train.common.library.track.EnumTracks;
 import train.common.library.track.ITrackDefinition;
@@ -382,6 +383,26 @@ public class RecipeHandler extends AbstractRecipeHandler
 
 			GameRegistry.addRecipe(new ItemStack(dynamicSlopes18.item, 1), "   ", "  S", " T ", 'T', dynamicSlopes12.item, 'S', dynamicSlopes6.item);
 			GameRegistry.addRecipe(new ItemStack(dynamicSlopes18.item, 1), "  S", " S ", "S  ", 'S', dynamicSlopes6.item);
+
+			//Curved slopes: the flat turn plus a 1x6 slope of the same sleepers, a half-height one for half-height
+			//slopes. Traincraft CE's legacy 9x9 slope keeps its recipe: the 10x10 turn and a 1x12 slope.
+			TrackItemIDs halfHeightSlope6 = tracks.get(CORE_6_HALF_HEIGHT_SLOPE).get(BallastTypes.DYNAMIC.name()).getItem();
+			for (EnumCoreTrack core : tracks.keySet())
+			{
+				// Slopes rising from the diagonal end share their item with the regular slope (Shift+Scroll).
+				if (CurvedSlopeGeometry.isCurvedSlope(core) == false || core.isLeftRightCore()
+						|| CurvedSlopeGeometry.isReverse(core))
+				{
+					continue;
+				}
+				boolean legacy = CurvedSlopeGeometry.isLegacy9x(core);
+				EnumCoreTrack turnCore = legacy ? CORE_10X_TURN : CurvedSlopeGeometry.getPlacementCore(core);
+				TrackItemIDs turn = tracks.get(turnCore).get("").getItem();
+				TrackItemIDs curvedSlope = tracks.get(core).get(BallastTypes.DYNAMIC.name()).getItem();
+				TrackItemIDs slope = legacy ? dynamicSlopes12
+						: CurvedSlopeGeometry.isHalfHeight(core) ? halfHeightSlope6 : dynamicSlopes6;
+				GameRegistry.addShapelessRecipe(new ItemStack(curvedSlope.item, 1), turn.item, slope.item);
+			}
 
 			if (FOXBLOCKS_BolsterChisel != null)
 			{
