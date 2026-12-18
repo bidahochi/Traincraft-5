@@ -9,6 +9,7 @@ import train.common.core.network.ITCPacket.PacketScrollingItemBlockSelect;
 import train.common.items.BallastTypes;
 import train.common.items.ItemTCRail;
 import train.common.items.RailVariants;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.ITrackDefinition;
 import train.common.library.track.TrackPlacementType;
 
@@ -198,8 +199,16 @@ public final class HeldTrackSelectionOverlay
 			switch (track.getRailType())
 			{
 				case SLOPE:
-				case CURVED_SLOPE:
 					label = footprint + " Slope";
+					break;
+				case CURVED_SLOPE:
+					label = footprint + (CurvedSlopeGeometry.isHalfHeight(track.getCoreTrack())
+							? " Half-Height Curved Slope" : " Curved Slope");
+					if (track.getCoreTrack().name().contains("45DEGREE"))
+					{
+						label += CurvedSlopeGeometry.isReverse(track.getCoreTrack())
+								? " (Rises To Straight End)" : " (Rises To Diagonal End)";
+					}
 					break;
 				case STRAIGHT:
 				case DIAGONAL:

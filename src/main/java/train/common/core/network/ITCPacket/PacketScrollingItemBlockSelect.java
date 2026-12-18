@@ -8,6 +8,7 @@ import train.common.items.BallastTypes;
 import train.common.items.ItemTCRail;
 import train.common.items.RailVariants;
 import train.common.items.TCRailTypes;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.EnumCoreTrack;
 import train.common.library.track.EnumTracks;
 import train.common.library.track.ITrackDefinition;
@@ -57,6 +58,47 @@ public class PacketScrollingItemBlockSelect implements ITCPacket
      * @param forward whether to move toward the slope end of the family
      * @return adjacent core, or {@code current} at an unsupported or clamped end
      */
+	/**
+	 * Steps through the family of a flat turn and its curved slopes (see {@link CurvedSlopeGeometry#getScrollFamily}),
+	 * keeping the resource variant.
+	 *
+	 * @param current currently selected track definition
+	 * @param forward whether to move away from the flat turn
+	 * @return adjacent definition, the current one at the curved end of the family, or {@code null} when the family
+	 *         does not apply so the regular scroll rules run instead
+	 */
+	public static ITrackDefinition getCurvedSlopeFamilyTrack(ITrackDefinition current, boolean forward)
+	{
+		if (current.getPlacementType() != TrackPlacementType.SURFACE)
+		{
+			return null;
+		}
+		List<EnumCoreTrack> family = CurvedSlopeGeometry.getScrollFamily(current.getCoreTrack());
+		if (family == null)
+		{
+			return null;
+		}
+		int index = family.indexOf(current.getCoreTrack()) + (forward ? 1 : -1);
+		if (index < 0)
+		{
+			// Before the flat turn: leave it to the regular rules, which toggle embedded turns.
+			return null;
+		}
+		if (index >= family.size())
+		{
+			return current;
+		}
+		Map<String, ITrackDefinition> definitions =
+				EnumTracks.GetTracksByGroup(current.getVariant(), TrackPlacementType.SURFACE).get(family.get(index));
+		if (definitions == null)
+		{
+			return current;
+		}
+		// The flat turn has no ballast; curved slopes are all dynamic.
+		ITrackDefinition next = definitions.get(index == 0 ? "" : BallastTypes.DYNAMIC.name());
+		return next != null ? next : current;
+	}
+
 	public static EnumCoreTrack shift(EnumCoreTrack current, boolean forward)
 	{
 		if (current == null)
@@ -163,6 +205,12 @@ public class PacketScrollingItemBlockSelect implements ITCPacket
         TrackPlacementType placementType = current.getPlacementType();
         boolean slope = TCRailTypes.RailTypes.SLOPE.equals(current.getRailType())
                 || TCRailTypes.RailTypes.CURVED_SLOPE.equals(current.getRailType());
+
+        ITrackDefinition curvedFamilyTrack = getCurvedSlopeFamilyTrack(current, forward);
+        if (curvedFamilyTrack != null)
+        {
+            return curvedFamilyTrack;
+        }
 
         if (current.getCoreTrack().isEmbeddedTransitionSlope())
         {

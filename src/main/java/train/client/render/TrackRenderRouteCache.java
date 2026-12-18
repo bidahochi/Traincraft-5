@@ -7,6 +7,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import train.client.render.models.blocks.track.ModelEmbeddedTransitionSlopeTCTrack;
 import train.client.render.models.blocks.track.ModelSlopeTCTrack;
 import train.common.items.BallastTypes;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.EnumCoreTrack;
 import train.common.library.track.ITrackDefinition;
 
@@ -66,6 +67,10 @@ public final class TrackRenderRouteCache
      */
     private static TrackRenderRoute buildRoute(ITrackDefinition track, EnumCoreTrack effectiveCore)
     {
+        if (CurvedSlopeGeometry.isCurvedSlope(effectiveCore))
+        {
+            return new CurvedSlopeRenderRoute(effectiveCore);
+        }
         switch (effectiveCore)
         {
             // Straights and road crossings
