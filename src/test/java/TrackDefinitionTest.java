@@ -1,5 +1,6 @@
 import org.junit.Test;
 import train.common.items.RailVariants;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.EnumCoreTrack;
 import train.common.library.track.EnumTracks;
 import train.common.library.track.ITrackDefinition;
@@ -26,7 +27,8 @@ public class TrackDefinitionTest
             assertNotNull("Registry missing for variant " + variant, map);
 
             for (EnumCoreTrack track : EnumCoreTrack.values()) {
-                if (track == EnumCoreTrack.NONE || track.isEmbeddedTransitionSlope()) continue;
+                // The 9x9 curved slope only exists for the variants Traincraft CE had, so converted worlds keep it.
+                if (track == EnumCoreTrack.NONE || track.isEmbeddedTransitionSlope() || CurvedSlopeGeometry.isLegacy9x(track)) continue;
 
                 assertTrue(
                         "Variant " + variant + " missing track " + track +

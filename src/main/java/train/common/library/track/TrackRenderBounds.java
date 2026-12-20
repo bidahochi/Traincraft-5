@@ -23,9 +23,15 @@ public final class TrackRenderBounds
 	public static AxisAlignedBB calculate(TileTCRail rail, ITrackDefinition track)
 	{
 		EnumCoreTrack coreTrack = track.getCoreTrack();
+		boolean curvedSlope = CurvedSlopeGeometry.isCurvedSlope(coreTrack);
+		if (curvedSlope)
+		{
+			// A curved slope covers the same area as the turn its model is bent from, only taller.
+			coreTrack = CurvedSlopeGeometry.getModelCore(coreTrack);
+		}
 		int radius = getRadius(coreTrack);
-		int maximumRenderHeight = coreTrack.isEmbeddedTransitionSlope() == false
-				&& TCRailTypes.RailTypes.SLOPE.equals(coreTrack.getRailType()) ? 4 : 2;
+		int maximumRenderHeight = curvedSlope || (coreTrack.isEmbeddedTransitionSlope() == false
+				&& TCRailTypes.RailTypes.SLOPE.equals(coreTrack.getRailType())) ? 4 : 2;
 		AxisAlignedBB orientedBounds = calculateOrientedTurnBounds(
 				rail, coreTrack, radius, maximumRenderHeight);
 		return orientedBounds != null ? orientedBounds : AxisAlignedBB.getBoundingBox(
