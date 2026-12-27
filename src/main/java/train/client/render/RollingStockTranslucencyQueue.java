@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.util.ResourceLocation;
@@ -92,13 +93,17 @@ public final class RollingStockTranslucencyQueue
         float oldLightX = OpenGlHelper.lastBrightnessX;
         float oldLightY = OpenGlHelper.lastBrightnessY;
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        // World-last runs after vanilla disables the lightmap. Coordinates alone won't
+        // shade the replay. enableLightmap also resets this unit's texture matrix.
+        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GL11.glMatrixMode(GL11.GL_TEXTURE);
+        GL11.glPushMatrix();
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPushMatrix();
         try
         {
+            Minecraft.getMinecraft().entityRenderer.enableLightmap(1D);
             TmtTranslucencyContext.beginReplay();
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_LIGHTING);
             GL11.glEnable(GL11.GL_ALPHA_TEST);
@@ -117,6 +122,9 @@ public final class RollingStockTranslucencyQueue
                     entry.packedLight % 65536,
                     entry.packedLight / 65536.0F);
                 Tessellator.bindTexture(entry.texture);
+                // A previous model may have disabled blending while drawing its lights.
+                GL11.glEnable(GL11.GL_BLEND);
+                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 RenderRollingStock.renderModelGeometry(entry.stock);
             }
         }
@@ -126,6 +134,9 @@ public final class RollingStockTranslucencyQueue
             QUEUE.clear();
             OpenGlHelper.setLightmapTextureCoords(
                 OpenGlHelper.lightmapTexUnit, oldLightX, oldLightY);
+            GL11.glPopMatrix();
+            OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            GL11.glMatrixMode(GL11.GL_TEXTURE);
             GL11.glPopMatrix();
             GL11.glMatrixMode(matrixMode);
             GL11.glPopAttrib();

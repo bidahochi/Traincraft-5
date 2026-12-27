@@ -28,18 +28,21 @@ public class ModelLights extends ModelBase {
 	public void render(int color) {
 		//GL11.glEnable(GL11.GL_LIGHTING);
 		GL11.glPushMatrix();
-		GL11.glRotatef(90f, 0, 1, 0);
-		tmt.Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation,Info.modelTexPrefix + "lights3.png"));
-		render("Branch_1");
-		Minecraft.getMinecraft().entityRenderer.disableLightmap(1D);
-		GL11.glEnable(GL11.GL_BLEND);
-		tmt.Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation,Info.modelTexPrefix + "lights.png"));
-		render("Bulb_1");
-		GL11.glColor4f(1.0f, 1.0f, 1.0f, 0.3f);
-		render("Plane_1");
-		GL11.glDisable(GL11.GL_BLEND);
-		GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-		Minecraft.getMinecraft().entityRenderer.enableLightmap(1D);
-		GL11.glPopMatrix();
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT);
+		try {
+			GL11.glRotatef(90f, 0, 1, 0);
+			tmt.Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation,Info.modelTexPrefix + "lights3.png"));
+			render("Branch_1");
+			Minecraft.getMinecraft().entityRenderer.disableLightmap(1D);
+			GL11.glEnable(GL11.GL_BLEND);
+			tmt.Tessellator.bindTexture(new ResourceLocation(Info.resourceLocation,Info.modelTexPrefix + "lights.png"));
+			render("Bulb_1");
+			GL11.glColor4f(1.0f, 1.0f, 1.0f, 0.3f);
+			render("Plane_1");
+		} finally {
+			// Restore the caller's blend and lightmap enables, including during glass replay.
+			GL11.glPopAttrib();
+			GL11.glPopMatrix();
+		}
 	}
 }
