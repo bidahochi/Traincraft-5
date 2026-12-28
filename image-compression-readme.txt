@@ -1,0 +1,3 @@
+The image compression script found at gradle/optimize-images.gradle requires a program called zopflipng. You can either build your own from Google's repository found here: https://github.com/google/zopfli, or from a community-hosting compilation(The one I, broscolotos, used can be found here: https://drpleaserespect.github.io/posts/zopfli-and-zopflipng-windows-binaries/). After obtaining zopflipng.exe you have to add its location to your system's PATH variable.
+
+You can then run "./gradlew optimizeTextures" to scan over the mod and compress any available textures. Once a png has been processed, whether it got compressed or not, it gets a metadata tag added to it so it will be skipped over in subsequent scans.

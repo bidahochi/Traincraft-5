@@ -1,0 +1,170 @@
+import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.CRC32
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+
+def hasZopfChunk(File png) {
+    byte[] bytes = png.bytes
+    if (bytes.length < 8) {
+        def logLock = new Object()
+        logSafe(logLock, "${png.toPath()} file malformed or otherwise invalid".toString())
+        return false
+    }
+    int pos = 8L // skip 8-byte PNG signature
+    while (pos + 12L <= bytes.length) {
+        int offset = (int) pos
+        long len = ByteBuffer.wrap(bytes, offset, 4).getInt() & 0xFFFFFFFFL
+        long nextPos = pos + 12L + len
+        if (nextPos > bytes.length || nextPos < pos) {
+            break // malformed or truncated chunk
+        }
+
+        String type = new String(bytes, offset + 4, 4, 'US-ASCII')
+        if (type == 'zOpF') return true
+        if (type == 'IEND') break
+        pos = nextPos
+    }
+    return false
+}
+
+def appendZopfChunk(File png) {
+    byte[] bytes = png.bytes
+    // Standard IEND chunk is always the last 12 bytes
+    int iendPos = bytes.length - 12
+    byte[] chunkType = 'zOpF'.getBytes('US-ASCII')
+    byte[] chunkData = [1] as byte[]
+
+    def crc = new CRC32()
+    crc.update(chunkType)
+    crc.update(chunkData)
+
+    def out = new ByteArrayOutputStream(bytes.length + 13)
+    out.write(bytes, 0, iendPos)
+    out.write(ByteBuffer.allocate(4).putInt(chunkData.length).array())
+    out.write(chunkType)
+    out.write(chunkData)
+    out.write(ByteBuffer.allocate(4).putInt((int) crc.value).array())
+    out.write(bytes, iendPos, 12)
+
+    png.bytes = out.toByteArray()
+}
+
+def logSafe(Object lock, String msg) {
+    synchronized (lock) {
+        println msg
+    }
+}
+
+def isUnsafeForJava8(File png) {
+    byte[] bytes = png.bytes
+    int colorType = bytes[25]   // from the IHDR chunk
+    boolean hasTrns = new String(bytes, 'ISO-8859-1').contains('tRNS')
+    // grayscale, gray+alpha, or RGB with a color key
+    return colorType == 0 || colorType == 4 || (colorType == 2 && hasTrns)
+}
+
+
+task optimizeTextures {
+    group = 'assets'
+    description = 'Losslessly optimizes untagged PNGs with zopflipng and marks them with a zOpF chunk'
+
+    def inputDir = file('src/main/resources/assets')
+    // Relative to the project directory, i.e. gradle/../raw_textures
+    def backupDir = file('raw_textures')
+    def tempDir = layout.buildDirectory.dir('tmp-zopfli').get().asFile
+    int workers = (
+            project.findProperty('zopfliWorkers') ?: gradle.startParameter.maxWorkerCount
+    ) as int
+
+    doLast {
+        tempDir.mkdirs()
+
+        def pngFiles = fileTree(dir: inputDir, include: '**/*.png').files.toList()
+        if (pngFiles.isEmpty()) {
+            println 'optimizeTextures: no PNG files found.'
+            return
+        }
+
+        def logLock = new Object()
+        def skipped = new AtomicInteger(0)
+        def completed = new AtomicInteger(0)
+        def rawBytesSaved = new AtomicLong(0L)
+        def netBytesSaved = new AtomicLong(0L)
+
+        def pool = Executors.newFixedThreadPool(workers)
+        try {
+            def jobs = pngFiles.collect { File pngFile ->
+                { ->
+                    if (hasZopfChunk(pngFile)) {
+                        skipped.incrementAndGet()
+                        return // already optimized
+                    }
+
+                    // Back up the original, mirroring its path below assets/.
+                    // If this fails, the job stops before the texture is touched.
+                    String relPath = inputDir.toPath().relativize(pngFile.toPath()).toString()
+                    File backup = new File(backupDir, relPath)
+                    Files.createDirectories(backup.parentFile.toPath())
+                    Files.copy(pngFile.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
+
+                    long beforeSize = pngFile.length()
+                    File tmpOut = new File(tempDir, "${UUID.randomUUID()}.png")
+                    try {
+                        def runZopfli = { List<String> extra ->
+                            def command = ['zopflipng', '-y', '--iterations=25'] + extra +
+                                    [pngFile.absolutePath, tmpOut.absolutePath]
+                            if (new ProcessBuilder(command*.toString()).inheritIO().start().waitFor() != 0) {
+                                throw new GradleException("zopflipng failed for ${pngFile}")
+                            }
+                        }
+
+                        runZopfli([])
+                        if (isUnsafeForJava8(tmpOut)) {
+                            runZopfli(['--keepcolortype'])
+                        }
+
+                        long savedByZopfli = 0L
+                        if (tmpOut.exists() && tmpOut.length() < beforeSize) {
+                            savedByZopfli = beforeSize - tmpOut.length()
+                            rawBytesSaved.addAndGet(savedByZopfli)
+                            pngFile.bytes = tmpOut.bytes
+                        }
+                        appendZopfChunk(pngFile)
+                        long afterSize = pngFile.length()
+                        netBytesSaved.addAndGet(beforeSize - afterSize)
+                        int doneCount = completed.incrementAndGet()
+                        if (savedByZopfli > 0) {
+                            double pct = (savedByZopfli * 100.0d) / beforeSize
+                            logSafe(logLock, String.format("[%d/%d] %s saved %d B (%.1f%%) %d -> %d B",
+                                    doneCount, pngFiles.size(), relPath, savedByZopfli, pct, beforeSize, afterSize
+                            ))
+                        } else {
+                            logSafe(logLock, String.format("[%d/%d] %s no space saved (+%d B zOpF) %d -> %d B",
+                                    doneCount, pngFiles.size(), relPath, afterSize - beforeSize, beforeSize, afterSize
+                            ))
+                        }
+                    } finally {
+                        if (tmpOut.exists()) {
+                            tmpOut.delete()
+                        }
+                    }
+                } as Callable
+            }
+
+            pool.invokeAll(jobs).each { job ->
+                job.get()
+            }
+        } finally {
+            pool.shutdown()
+        }
+
+        println(
+                "optimizeTextures: optimized ${completed.get()}, skipped ${skipped.get()} tagged " +
+                        "(zopfli saved ${rawBytesSaved.get()} B, net after zOpF: ${netBytesSaved.get()} B)"
+        )
+    }
+}
