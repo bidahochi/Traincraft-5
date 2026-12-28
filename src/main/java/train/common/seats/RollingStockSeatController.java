@@ -1,5 +1,6 @@
 package train.common.seats;
 
+import cpw.mods.fml.common.Loader;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -130,7 +131,11 @@ public final class RollingStockSeatController
 			return false;
 		}
 		boolean activateDriver = player != null && isProtectedControlAuthorized(player) && shouldActivateDriver(definition);
-		if (rollingStock.riddenByEntity == null && (activateDriver || hasControllingSeat() == false))
+		// Railcraft cancels minecart interactions while a rider is mounted directly on the car.
+		boolean usePassengerProxy = player != null && rollingStock.isWorkCart() == false
+				&& rollingStock.getSeatLayoutForRuntime().hasMultiplePlayerSeats()
+				&& Loader.isModLoaded("Railcraft");
+		if (rollingStock.riddenByEntity == null && usePassengerProxy == false && (activateDriver || hasControllingSeat() == false))
 		{
 			int previousDirectSeatIndex = seatManager.getDirectSeatIndex();
 			seatManager.setDirectSeatIndex(seatIndex);
