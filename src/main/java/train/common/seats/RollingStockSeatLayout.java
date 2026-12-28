@@ -37,6 +37,23 @@ public final class RollingStockSeatLayout
         return definitions.length;
     }
 
+    public boolean hasMultiplePlayerSeats()
+    {
+        int playerSeats = 0;
+        for (SeatDefinition seat : definitions)
+        {
+            if (seat.getRole() != SeatRole.LIVESTOCK)
+            {
+                playerSeats++;
+                if (playerSeats > 1)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public boolean hasLivestockSeats()
     {
         for (SeatDefinition seat : definitions)

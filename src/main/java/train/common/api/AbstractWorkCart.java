@@ -2,6 +2,7 @@ package train.common.api;
 
 import train.common.seats.SeatRole;
 import train.common.seats.SeatDefinition;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -305,6 +306,12 @@ public abstract class AbstractWorkCart extends EntityRollingStock implements IIn
 
 	@Override
 	public boolean canBeRidden() {
+		// Work menus require a direct rider. Once occupied, only FoxTC can board extra seats.
+		if (riddenByEntity instanceof EntityPlayer && Loader.isModLoaded("Railcraft")
+				&& getSeatLayoutForRuntime().hasMultiplePlayerSeats())
+		{
+			return false;
+		}
 		return true;
 	}
 
