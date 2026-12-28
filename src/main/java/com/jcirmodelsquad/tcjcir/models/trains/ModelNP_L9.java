@@ -9,13 +9,11 @@
 
 package com.jcirmodelsquad.tcjcir.models.trains; //Path where the model is located
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
-import org.lwjgl.opengl.GL11;
+import tmt.LightSourceFaceDirection;
 import tmt.ModelConverter;
 import tmt.ModelRendererTurbo;
-
-import java.util.ArrayList;
+import train.client.renderhelper.ModelRenderHelper;
 
 public class ModelNP_L9 extends ModelConverter //Same as Filename
 {
@@ -29,7 +27,6 @@ public class ModelNP_L9 extends ModelConverter //Same as Filename
 		initbodyModel_1();
 
 		translateAll(0F, 0F, 0F);
-
 
 		flipAll();
 	}
@@ -315,9 +312,9 @@ public class ModelNP_L9 extends ModelConverter //Same as Filename
 		bodyModel[276] = new ModelRendererTurbo(this, 36, 7, textureX, textureY, "numberboard"); // Box 2 headlight 1 number boards glow
 		bodyModel[277] = new ModelRendererTurbo(this, 35, 14, textureX, textureY, "numberboard"); // Box 2 headlight 1 number boards glow
 		bodyModel[278] = new ModelRendererTurbo(this, 35, 14, textureX, textureY, "numberboard"); // Box 2 headlight 1 number boards glow
-		bodyModel[279] = new ModelRendererTurbo(this, 36, 14, textureX, textureY, "lamp"); // Box 2 headlight 1 glow
+		bodyModel[279] = new ModelRendererTurbo(this, 36, 14, textureX, textureY, "headlight2"); // Box 2 headlight 1 glow
 		bodyModel[280] = new ModelRendererTurbo(this, 22, 11, textureX, textureY); // Box 2 headlight 2
-		bodyModel[281] = new ModelRendererTurbo(this, 17, 11, textureX, textureY, "lamp"); // Box 2 headlight 2 glow
+		bodyModel[281] = new ModelRendererTurbo(this, 17, 11, textureX, textureY, "headlight1"); // Box 2 headlight 2 glow
 		bodyModel[282] = new ModelRendererTurbo(this, 28, 11, textureX, textureY); // Box 2 headlight 2
 		bodyModel[283] = new ModelRendererTurbo(this, 21, 8, textureX, textureY); // Box 2 headlight 2
 		bodyModel[284] = new ModelRendererTurbo(this, 24, 19, textureX, textureY); // Box 2 headlight 2
@@ -362,7 +359,7 @@ public class ModelNP_L9 extends ModelConverter //Same as Filename
 		bodyModel[323] = new ModelRendererTurbo(this, 164, 27, textureX, textureY); // Box 2
 		bodyModel[324] = new ModelRendererTurbo(this, 142, 30, textureX, textureY); // Box 2
 		bodyModel[325] = new ModelRendererTurbo(this, 164, 30, textureX, textureY); // Box 2
-		bodyModel[326] = new ModelRendererTurbo(this, 151, 67, textureX, textureY, "lamp"); // Box 2 "fire" glow
+		bodyModel[326] = new ModelRendererTurbo(this, 151, 67, textureX, textureY, "fiyah"); // Box 2 "fire" glow
 		bodyModel[327] = new ModelRendererTurbo(this, 157, 142, textureX, textureY); // Box 2
 		bodyModel[328] = new ModelRendererTurbo(this, 137, 22, textureX, textureY); // Box 2
 		bodyModel[329] = new ModelRendererTurbo(this, 137, 22, textureX, textureY); // Box 2
@@ -1240,12 +1237,14 @@ public class ModelNP_L9 extends ModelConverter //Same as Filename
 
 		bodyModel[279].addShapeBox(0F, 0F, 0F, 0, 3, 3, 0F,0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F); // Box 2 headlight 1 glow
 		bodyModel[279].setRotationPoint(-22.51F, -19.5F, -1.5F);
+		bodyModel[279].setLightSourceFace(LightSourceFaceDirection.NEGATIVE_X);
 
 		bodyModel[280].addShapeBox(0F, 0F, 0F, 1, 2, 2, 0F,0F, 0.125F, 0.125F, 0F, -0.5F, -0.5F, 0F, -0.5F, -0.5F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, -0.5F, -0.5F, 0F, -0.5F, -0.5F, 0F, 0.125F, 0.125F); // Box 2 headlight 2
 		bodyModel[280].setRotationPoint(-22.5F, -17.75F, -1F);
 
 		bodyModel[281].addShapeBox(0F, 0F, 0F, 0, 2, 2, 0F,0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F, 0F, 0.125F, 0.125F); // Box 2 headlight 2 glow
 		bodyModel[281].setRotationPoint(-22.51F, -17.75F, -1F);
+		bodyModel[281].setLightSourceFace(LightSourceFaceDirection.NEGATIVE_X);
 
 		bodyModel[282].addBox(0F, 0F, 0F, 2, 1, 1, 0F); // Box 2 headlight 2
 		bodyModel[282].setRotationPoint(-21.5F, -17.25F, -0.5F);
@@ -1444,18 +1443,7 @@ public class ModelNP_L9 extends ModelConverter //Same as Filename
 	}
 	@Override
 	public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5) {
-		for (int i = 0; i < 344; i++) {
-			if (bodyModel[i].boxName != null && bodyModel[i].boxName.contains("lamp")) {
-				Minecraft.getMinecraft().entityRenderer.disableLightmap(1D);
-				bodyModel[i].render(f5);
-				Minecraft.getMinecraft().entityRenderer.enableLightmap(1D);
-			} else if (bodyModel[i].boxName != null && bodyModel[i].boxName.contains("cull")) {
-				GL11.glDisable(GL11.GL_CULL_FACE);
-				bodyModel[i].render(f5);
-				GL11.glEnable(GL11.GL_CULL_FACE);
-			} else {
-				bodyModel[i].render(f5);
-			}
-		}
+
+		ModelRenderHelper.renderModelWithRollingStockLightControls(bodyModel, entity, f5);
 	}
 }

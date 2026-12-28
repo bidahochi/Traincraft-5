@@ -3,7 +3,19 @@
   "stock": "bap:np_l9",
   "lighting": {
     "defaults": {
-      "fixtures": {}
+      "fixtures": {
+        "headlight1": {
+          "preset": "headlight",
+          "color": "#FFF4B4"
+        },
+        "headlight2": {
+          "color": "#FFF4B4",
+          "preset": "headlight"
+        },
+        "fiyah": {
+          "preset": "instrument"
+        }
+      }
     }
   },
   "skins": {

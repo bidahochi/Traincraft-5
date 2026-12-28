@@ -9,15 +9,10 @@
 
 package com.jcirmodelsquad.tcjcir.models.trains; //Path where the model is located
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
-import org.lwjgl.opengl.GL11;
 import tmt.ModelConverter;
 import tmt.ModelRendererTurbo;
 import train.client.renderhelper.ModelRenderHelper;
-import train.common.api.Locomotive;
-
-import java.util.ArrayList;
 
 public class Modelalco2102 extends ModelConverter //Same as Filename
 {
