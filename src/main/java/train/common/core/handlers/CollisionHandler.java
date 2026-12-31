@@ -35,6 +35,13 @@ public class CollisionHandler {
 	private List listRide;
 	private Entity entity;
 	private AxisAlignedBB box = null;
+
+	private static boolean isPassenger(Entity vehicle, Entity candidate) {
+		return vehicle instanceof EntityRollingStock
+				? ((EntityRollingStock) vehicle).isPassengerOfThis(candidate)
+				: vehicle.riddenByEntity == candidate;
+	}
+
 	public void handleCollisions(Entity entityOne, AxisAlignedBB boundingBox) {
 		/**
 		 * A smaller BB is needed otherwise the entity will get sucked back as soon as it unmounts this does not affect collisions with player or other carts. Only collisions with mobs
@@ -44,7 +51,8 @@ public class CollisionHandler {
 			for (Object aListRide : listRide) {
 				entity = (Entity) aListRide;
 				if (!(entity instanceof EntityLasersLines) && !entity.noClip) {
-					if (entity != entity.riddenByEntity && !(unAutorizedMob(entity, entityOne)) && (entity instanceof EntityLiving)) {
+					if (entity instanceof EntityLiving && isPassenger(entityOne, entity) == false
+							&& unAutorizedMob(entity, entityOne) == false) {
 						applyRideEntity(entity, entityOne);
 					}
 				}
@@ -66,16 +74,17 @@ public class CollisionHandler {
 				entity = (Entity) aListRide;
 				if (!(entity instanceof EntityLasersLines) && !entity.noClip) {
 					double distance = Math.sqrt(((entity.posX - entityOne.posX) * (entity.posX - entityOne.posX)) + ((entity.posZ - entityOne.posZ) * (entity.posZ - entityOne.posZ)));
-					if (distance > 2) {
+					if (distance > 2 || isPassenger(entityOne, entity)) {
 						continue;
 					}
-					if (entity != entity.riddenByEntity && (entity instanceof EntityLiving) && (!entity.getClass().getName().equals("EntityLittleMaid")) && (unAutorizedMob(entity, entityOne))) {
+					if (entity instanceof EntityLiving && entity.getClass().getName().equals("EntityLittleMaid") == false
+							&& unAutorizedMob(entity, entityOne)) {
 
 						applyCollisionLiving(entity, entityOne);
 						// applyEntityCollision(entity, entityOne);
 						return;
 					}
-					if (entity != entity.riddenByEntity && (entity instanceof EntityPlayer) && (entityOne instanceof AbstractTrains)) {
+					if (entity instanceof EntityPlayer && entityOne instanceof AbstractTrains) {
 
 						applyEntityCollision(entity, entityOne);
 						return;
@@ -214,7 +223,7 @@ public class CollisionHandler {
 		}
 
 		if (!this.worldObj.isRemote) {
-			if (entity != entityOne.riddenByEntity) {
+			if (isPassenger(entityOne, entity) == false) {
 
 				double var2 = entity.posX - entityOne.posX;
 				double var4 = entity.posZ - entityOne.posZ;
