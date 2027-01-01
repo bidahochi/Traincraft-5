@@ -32,9 +32,9 @@ public class GuiPaintbrushMenu extends GuiScreen
 {
     private final EntityPlayer editingPlayer;
     private final EntityRollingStock rollingStock;
-    private float roll = 0.0f;
-    private float yaw = 0.0f;
-    private boolean rollDown;
+    private static final long PREVIEW_TURN_MS = 12_000L;
+    private long previewTimeMs;
+    private long lastPreviewFrameMs = -1L;
     final private int MENU_TEXTURE_WIDTH = 206;
     final private int MENU_TEXTURE_HEIGHT = 200;
     final private int RESULTS_PER_PAGE = 8;
@@ -178,6 +178,18 @@ public class GuiPaintbrushMenu extends GuiScreen
     ResourceLocation rightMenuTexture = new ResourceLocation(Info.resourceLocation, Info.guiPrefix + "gui_paintbrush_menu_right.png");
     ResourceLocation leftMenuTexture = new ResourceLocation(Info.resourceLocation, Info.guiPrefix + "gui_paintbrush_menu_left.png");
 
+    private float previewYaw(long nowMs) {
+        if (renderModels && doAnimation) {
+            if (lastPreviewFrameMs >= 0) {
+                previewTimeMs = (previewTimeMs + nowMs - lastPreviewFrameMs) % PREVIEW_TURN_MS;
+            }
+            lastPreviewFrameMs = nowMs;
+        } else {
+            lastPreviewFrameMs = -1L;
+        }
+        return 360.0F * previewTimeMs / PREVIEW_TURN_MS;
+    }
+
     /** Draws the livery choices, their fitted model previews, selection controls, and tooltips. */
     @Override
     public void drawScreen(int mouseX, int mouseY, float par3)
@@ -196,6 +208,7 @@ public class GuiPaintbrushMenu extends GuiScreen
             this.drawTexturedModalRect(GUI_ANCHOR_X - 32, GUI_ANCHOR_Y, 0, 0, (int) (MENU_TEXTURE_WIDTH * 0.5), MENU_TEXTURE_HEIGHT);
         }
 
+        float yaw = previewYaw(Minecraft.getSystemTime());
         int loopRenderColor;
         if (renderModels)
         {
@@ -216,24 +229,6 @@ public class GuiPaintbrushMenu extends GuiScreen
                         selectionButton.width, selectionButton.height);
                 float centerGuiY = selectionButton.yPosition + selectionButton.height * 0.5F;
                 modelPreview.render(renderEntity, fakeTrain, previewBounds, yaw, 0, centerGuiY, true);
-            }
-
-            // Handle rotation of entity(s) in GUI.
-            if (doAnimation) {
-                yaw += 0.5F;
-                if (rollDown) {
-                    roll -= 0.05F;
-                    if (roll < -5) {
-                        rollDown = false;
-                        roll = -5;
-                    }
-                } else {
-                    roll += 0.05F;
-                    if (roll > 15) {
-                        rollDown = true;
-                        roll = 15;
-                    }
-                }
             }
         }
 
