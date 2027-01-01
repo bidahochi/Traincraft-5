@@ -258,3 +258,4 @@ test {
 }
 
 apply from: 'gradle/generate-seat-alignments.gradle'
+apply from: 'gradle/optimize-images.gradle'
