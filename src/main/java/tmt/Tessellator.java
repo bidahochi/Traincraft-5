@@ -64,6 +64,9 @@ public class Tessellator{
 			while(o < verts){
 				vtc = Math.min(verts - o, 0x200000 >> 5);
 				ibuf.clear(); ibuf.put(rb, o * 10, vtc * 10); bbuf.position(0); bbuf.limit(vtc * 40); o += vtc;
+				// The float view has its own limit. Left at the whole 8 MB buffer, GL wrappers that upload
+				// remaining() bytes of client arrays (Angelica) upload all of it on every draw call.
+				fbuf.clear(); fbuf.limit(vtc * 10);
 				if(ht){
 					fbuf.position(3);
 					GL11.glTexCoordPointer(4, 40, fbuf);

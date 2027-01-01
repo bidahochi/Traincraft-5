@@ -11,7 +11,9 @@ import net.minecraft.block.BlockStairs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
+import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -24,6 +26,7 @@ import train.common.library.track.TrackCellResolver;
 import train.common.library.track.placement.TrackHostPlacementTransaction;
 import train.common.library.track.placement.TrackPlacementContext;
 import train.common.library.BlockIDs;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.EnumCoreTrack;
 import train.common.library.track.EnumTracks;
 import train.common.library.track.TrackHostConstants;
@@ -189,6 +192,69 @@ public class ItemTCRail extends ItemPart {
 		super(t.getItem().iconName);
 		this.overridePath("tracks");
 		this.type = t;
+	}
+
+	@SideOnly(Side.CLIENT)
+	private IIcon curvedSlopeRisingIcon;
+	@SideOnly(Side.CLIENT)
+	private IIcon curvedSlopeDynamicIcon;
+
+	/** Whether this item's icon is a turn icon with the curved slope overlays (ballast stripe and rising arrow). */
+	private boolean hasCurvedSlopeOverlays()
+	{
+		return CurvedSlopeGeometry.isCurvedSlope(type.getCoreTrack()) && CurvedSlopeGeometry.isLegacy9x(type.getCoreTrack()) == false;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public void registerIcons(IIconRegister iconRegister)
+	{
+		super.registerIcons(iconRegister);
+		if (hasCurvedSlopeOverlays())
+		{
+			String prefix = modID + ":" + folder + "/curved_slope/";
+			curvedSlopeRisingIcon = iconRegister.registerIcon(prefix + "overlay_rising");
+			// FoxTC's dynamic ballast stripe, as on the dynamic straight slope icons.
+			curvedSlopeDynamicIcon = iconRegister.registerIcon(prefix + "overlay_ballast_dynamic");
+		}
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public boolean requiresMultipleRenderPasses()
+	{
+		return hasCurvedSlopeOverlays();
+	}
+
+	@Override
+	public int getRenderPasses(int metadata)
+	{
+		return hasCurvedSlopeOverlays() ? 3 : 1;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public IIcon getIcon(ItemStack stack, int pass)
+	{
+		return getCurvedSlopeIcon(getTrackType(stack), pass);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public IIcon getIconFromDamageForRenderPass(int damage, int pass)
+	{
+		return getCurvedSlopeIcon(type, pass);
+	}
+
+	/** Pass 0 is the turn icon, pass 1 the dynamic ballast stripe and pass 2 the arrow showing that the track climbs. */
+	@SideOnly(Side.CLIENT)
+	private IIcon getCurvedSlopeIcon(ITrackDefinition track, int pass)
+	{
+		if (pass == 0 || hasCurvedSlopeOverlays() == false || curvedSlopeDynamicIcon == null)
+		{
+			return itemIcon;
+		}
+		return pass == 1 ? curvedSlopeDynamicIcon : curvedSlopeRisingIcon;
 	}
 
 	/**
@@ -372,6 +438,21 @@ public class ItemTCRail extends ItemPart {
 		tcRail.setType(type);
 		tcRail.idDrop = idDrop;
 		tcRail.exitDirection = exitFacing;
+		ITrackDefinition placedTrack = EnumTracks.GetTrackByLabel(type);
+		if (placedTrack != null && CurvedSlopeGeometry.isCurvedSlope(placedTrack.getCoreTrack()))
+		{
+			CurvedSlopeGeometry.initializeParent(tcRail, placedTrack.getCoreTrack());
+			setDynamicBallastFromSupport(context, tcRail, world, posX[0], y, posZ[0]);
+			// Laid on bridge pillars, a curved slope stands on wooden supports instead of ballast.
+			for (int cell = 0; cell < posX.length; cell++)
+			{
+				if (world.getBlock(posX[cell], y, posZ[cell]) == BlockIDs.bridgePillar.block)
+				{
+					tcRail.setBridgeSupport(true);
+					break;
+				}
+			}
+		}
 
 		/** Gag rails containing reference to first turn rail */
 		for (int gag = 1; gag < posX.length; gag++) {
@@ -393,6 +474,13 @@ public class ItemTCRail extends ItemPart {
 
 		for (int i = 0; i < tileGag.length; i++) {
 			tileGag[i].initializeTrackReference(posX[0], y + 1, posZ[0], type);
+		}
+		if (placedTrack != null && CurvedSlopeGeometry.isCurvedSlope(placedTrack.getCoreTrack())) {
+			// Cells along a curved slope are as tall as the track above their centre, so they can be walked up.
+			for (int i = 0; i < tileGag.length; i++) {
+				tileGag[i].bbHeight = (float) Math.max(0.125D,
+						CurvedSlopeGeometry.getHeight(tcRail, posX[i + 1] + 0.5D, posZ[i + 1] + 0.5D));
+			}
 		}
 		return true;
 	}
@@ -778,8 +866,14 @@ public class ItemTCRail extends ItemPart {
 		 *  l = 7 = south-east
 		 **/
 		//System.out.println(type +" "+l);
-		switch (tempType.getCoreTrack())
+		// Curved slopes are placed by the routine of the flat turn they are derived from; putDownTurn adds the slope.
+		switch (CurvedSlopeGeometry.getPlacementCore(tempType.getCoreTrack()))
 		{
+			case CORE_9X_CURVED_SLOPE_L:
+				return legacy9xCurvedSlope(context, player, world, x, y, z, l, tempType, false);
+			case CORE_9X_CURVED_SLOPE_R:
+				return legacy9xCurvedSlope(context, player, world, x, y, z, l, tempType, true);
+
 			case CORE_SMALL_DIAGONAL_STRAIGHT:
 				if (!smallDiagonalStraight(context, player, world, x, y, z,  getFacing(player, par10), tempType))
 				{
@@ -3026,6 +3120,16 @@ public class ItemTCRail extends ItemPart {
 			}
 		}
 
+		if (CurvedSlopeGeometry.isCurvedSlope(type.getCoreTrack()) && type.getCoreTrack().isLeftRightCore() == false)
+		{
+			String orientation = getTrackOrientation(l, yaw);
+			if (orientation != "")
+			{
+				directionalTrack = EnumTracks.GetTrackByLabel(
+						type.getLabel().replace("CURVED_SLOPE", orientation.toUpperCase() + "_CURVED_SLOPE"));
+			}
+		}
+
 		if (EnumCoreTrack.CORE_S_CURVE_2x8.equals(type.getCoreTrack())
 				|| EnumCoreTrack.CORE_S_CURVE_3x12.equals(type.getCoreTrack())
 				|| EnumCoreTrack.CORE_S_CURVE_4x16.equals(type.getCoreTrack())
@@ -5196,6 +5300,62 @@ public class ItemTCRail extends ItemPart {
 
 
 
+	/**
+	 * Places Traincraft CE's 9x9 curved slope (radius 8.5), which has no flat FoxTC counterpart. It is kept so that
+	 * worlds converted from Traincraft CE keep their tracks and the old item still places the same shape.
+	 *
+	 * @param context immutable state for this placement operation
+	 * @param player placing player
+	 * @param world target world
+	 * @param x selected block X coordinate
+	 * @param y placement routine base Y coordinate
+	 * @param z selected block Z coordinate
+	 * @param l cardinal placement facing
+	 * @param tempType left- or right-handed curved slope definition
+	 * @param right whether the slope turns right
+	 * @return whether the slope was placed
+	 */
+	private boolean legacy9xCurvedSlope(TrackPlacementContext context, EntityPlayer player, World world, int x, int y, int z, int l, ITrackDefinition tempType, boolean right) {
+		int[] xArray = {0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8};
+		int[] zArray = {0, 1, 2, 3, 4, 2, 3, 4, 5, 4, 5, 6, 5, 6, 7, 6, 7, 7, 8, 7, 8, 8, 8};
+		double radius = CurvedSlopeGeometry.LEGACY_9X_RADIUS;
+		int[] cellsX;
+		int[] cellsZ;
+		double centerX;
+		double centerZ;
+		// Cell layout and centres as Traincraft CE placed them.
+		switch (l) {
+			case 2:
+				cellsX = flipArraySign(xArray, x, right == false);
+				cellsZ = flipArraySign(zArray, z, true);
+				centerX = right ? x + 9 : x - 8;
+				centerZ = z + 1;
+				break;
+			case 0:
+				cellsX = flipArraySign(xArray, x, right);
+				cellsZ = flipArraySign(zArray, z, false);
+				centerX = right ? x - 8 : x + 9;
+				centerZ = z;
+				break;
+			case 1:
+				cellsX = flipArraySign(zArray, x, true);
+				cellsZ = flipArraySign(xArray, z, right);
+				centerX = x + 1;
+				centerZ = right ? z - 8 : z + 9;
+				break;
+			case 3:
+				cellsX = flipArraySign(zArray, x, false);
+				cellsZ = flipArraySign(xArray, z, right == false);
+				centerX = x;
+				centerZ = right ? z + 9 : z - 8;
+				break;
+			default:
+				return false;
+		}
+		return putDownTurn(context, player, world, false, x, y, z, cellsX, cellsZ, l, false, l, x, z, radius, centerX,
+				y + 1, centerZ, tempType.getLabel(), tempType.getItem().item);
+	}
+
 	private boolean mediumRight45DegreeTurn(TrackPlacementContext context, EntityPlayer player, World world, int x, int y, int z, int l, ITrackDefinition tempType) {
 
 		int[] xArray;
@@ -6114,6 +6274,13 @@ public class ItemTCRail extends ItemPart {
 			par3List.add("\u00a77" + "Shift+Scroll to");
 			par3List.add("\u00a77" + "Cycle Between Straight And Slope");
 		}
+		if (track.getPlacementType() == TrackPlacementType.SURFACE
+				&& CurvedSlopeGeometry.getScrollFamily(track.getCoreTrack()) != null)
+		{
+			par3List.add(EnumChatFormatting.GRAY + "Shift+Scroll to Cycle Between");
+			par3List.add(EnumChatFormatting.GRAY + (track.getCoreTrack().name().contains("45DEGREE")
+					? "Turn And Curved Slopes (Height, Rising End)" : "Turn And Curved Slopes (Full, Half Height)"));
+		}
 		boolean transitionScrollFamily = track.getCoreTrack().isEmbeddedTransitionSlope()
 				|| EnumCoreTrack.CORE_MEDIUM_STRAIGHT.equals(track.getCoreTrack());
 		if (RailVariants.EMBEDDED.equals(track.getVariant())
@@ -6187,11 +6354,14 @@ public class ItemTCRail extends ItemPart {
 	public static String getTooltip(ITrackDefinition trackDefinition)
 	{
 		String toolTipDetail = "";
-		switch (trackDefinition.getCoreTrack())
+		switch (CurvedSlopeGeometry.getPlacementCore(trackDefinition.getCoreTrack()))
 		{
 			case CORE_SMALL_STRAIGHT:
 			case CORE_1X_TURN:
 				toolTipDetail = "1x1";
+				break;
+			case CORE_9X_CURVED_SLOPE:
+				toolTipDetail = "9x9";
 				break;
 			case CORE_3_SLOPE:
 			case CORE_MEDIUM_STRAIGHT:
@@ -6317,6 +6487,18 @@ public class ItemTCRail extends ItemPart {
 				break;
 		}
 
+		if (CurvedSlopeGeometry.isCurvedSlope(trackDefinition.getCoreTrack()) && !toolTipDetail.isEmpty())
+		{
+			toolTipDetail += CurvedSlopeGeometry.isHalfHeight(trackDefinition.getCoreTrack()) ? ", +1/2 block" : ", +1 block";
+			if (trackDefinition.getCoreTrack().name().contains("45DEGREE"))
+			{
+				toolTipDetail += CurvedSlopeGeometry.isReverse(trackDefinition.getCoreTrack())
+						? ", rises towards the straight end" : ", rises towards the diagonal end";
+				toolTipDetail += ", hold sneak to attach to the back of another curve";
+			}
+			return toolTipDetail;
+		}
+
 		if (TCRailTypes.RailTypes.DIAGONALTURN.equals(trackDefinition.getRailType()) && !toolTipDetail.isEmpty())
 		{
 			toolTipDetail += " hold sneak to attach to the back of another curve";
@@ -6341,6 +6523,12 @@ public class ItemTCRail extends ItemPart {
 	 */
 	public static String getSlopeGradeTooltip(ITrackDefinition trackDefinition)
 	{
+		EnumCoreTrack core = trackDefinition.getCoreTrack();
+		if (CurvedSlopeGeometry.isCurvedSlope(core))
+		{
+			double arcLength = CurvedSlopeGeometry.getRadius(core) * CurvedSlopeGeometry.getSweep(core);
+			return String.format(Locale.ROOT, "Grade: %.2f%%", CurvedSlopeGeometry.getRise(core) / arcLength * 100.0D);
+		}
 		TrackSlopeParameters slope = TrackSlopeParameters.canonical(trackDefinition);
 		if (slope == null)
 		{

@@ -26,30 +26,30 @@ public abstract class AbstractBase90DegreeTurnTCTrack extends AbstractTrackModel
 
     public final void render1X()
     {
-        GL11.glCallList(list1XTurn);
+        callList(list1XTurn);
     }
     public final void renderMedium()
     {
-        GL11.glCallList(list3x3Turn);
+        callList(list3x3Turn);
     }
     public final void renderLarge()
     {
-        GL11.glCallList(list5x5Turn);
+        callList(list5x5Turn);
     }
     public final void renderVeryLarge()
     {
-        GL11.glCallList(list10x10Turn);
+        callList(list10x10Turn);
     }
     public final void renderSuperLarge()
     {
-        GL11.glCallList(list16x16Turn);
+        callList(list16x16Turn);
     }
     public final void render29X()
     {
-        GL11.glCallList(list29x29Turn);
+        callList(list29x29Turn);
     }
     public final void render32X()
     {
-        GL11.glCallList(list32x32Turn);
+        callList(list32x32Turn);
     }
 }

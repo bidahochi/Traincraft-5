@@ -21,6 +21,7 @@ import net.minecraft.world.World;
 import train.common.api.pathfinding.PathFindingHelper;
 import train.common.blocks.BlockTCRail;
 import train.common.blocks.BlockTCRailGag;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.TrackCellResolver;
 import train.common.items.ItemTCRail;
 import train.common.items.TCRailTypes;
@@ -448,6 +449,10 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 				else if (TCRailTypes.isSlopeTrack(tileRail)) {
 					moveOnTCSlope(tileRail, j, tileRail.xCoord, tileRail.zCoord, tileRail.slopeAngle, tileRail.slopeHeight, tileRail.slopeLength, tileRail.getBlockMetadata());
 				}
+				else if (TCRailTypes.isCurvedSlopeTrack(tileRail)) {
+					moveOnNewTC90TurnRail(tileRail, j, tileRail.r, tileRail.cx, tileRail.cz,
+							CurvedSlopeGeometry.getHeight(tileRail, posX, posZ));
+				}
 			}
 		}
 
@@ -753,8 +758,22 @@ public class EntityBogie extends EntityMinecart implements IMinecart, IRoutableC
 	 * @param cz turn center Z coordinate
 	 */
 	private void moveOnNewTC90TurnRail(TileTCRail rail, int j,double r, double cx, double cz){
+		moveOnNewTC90TurnRail(rail, j, r, cx, cz, 0.0D);
+	}
 
-		posY = j + rail.getTrackRideYOffset() + 0.2;
+	/**
+	 * Moves this bogie around a radial turn raised by a height above the rail's ride height, as on a curved slope.
+	 *
+	 * @param rail resolved turn parent rail
+	 * @param j turn block Y coordinate
+	 * @param r authored turn radius
+	 * @param cx turn center X coordinate
+	 * @param cz turn center Z coordinate
+	 * @param height height above the ride height at the bogie's position
+	 */
+	private void moveOnNewTC90TurnRail(TileTCRail rail, int j,double r, double cx, double cz, double height){
+
+		posY = j + rail.getTrackRideYOffset() + height + 0.2;
 		double cpx = posX - cx;
 		double cpz = posZ - cz;
 		double cp_norm = Math.sqrt(cpx * cpx + cpz * cpz);

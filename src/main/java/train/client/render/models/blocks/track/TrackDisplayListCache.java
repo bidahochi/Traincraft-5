@@ -43,6 +43,24 @@ public final class TrackDisplayListCache
         return get(location.toString());
     }
 
+    /**
+     * Returns the model a cached display list was compiled from.
+     *
+     * @param displayList display list returned by {@link #get(String)}
+     * @return model resource path, or {@code null} when the list is not cached here
+     */
+    public static String getModelPath(int displayList)
+    {
+        for (Map.Entry<String, Integer> entry : DISPLAY_LISTS.entrySet())
+        {
+            if (entry.getValue() == displayList)
+            {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
     public static void clear()
     {
         for (Integer displayList : DISPLAY_LISTS.values())

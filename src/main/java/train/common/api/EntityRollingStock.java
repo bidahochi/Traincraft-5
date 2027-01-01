@@ -67,6 +67,7 @@ import train.common.seats.RollingStockSeatStateSync;
 import train.common.items.*;
 import train.common.library.BlockIDs;
 import train.common.library.GuiIDs;
+import train.common.library.track.CurvedSlopeGeometry;
 import train.common.library.track.TrackCellResolver;
 import train.common.library.ItemIDs;
 import train.common.library.register.ITrainRecord;
@@ -1875,7 +1876,8 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				return;
 			}
 
-			seatPitchOnLevelTrack = tileRail.getType() != null && TCRailTypes.isSlopeTrack(tileRail) == false;
+			seatPitchOnLevelTrack = tileRail.getType() != null && TCRailTypes.isSlopeTrack(tileRail) == false
+					&& TCRailTypes.isCurvedSlopeTrack(tileRail) == false;
 			handleTrainDetector(tileRail);
 
 			if (ItemTCRail.isTCTurnTrack(tileRail))
@@ -1917,6 +1919,11 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 			else if (TCRailTypes.isSlopeTrack(tileRail))
 			{
 				pathFindingHelper.moveOnTCSlope(this, tileRail, floor_posY, tileRail.xCoord, tileRail.zCoord, tileRail.slopeAngle, tileRail.slopeHeight, tileRail.getBlockMetadata(), tileRail.slopeLength);
+			}
+			else if (TCRailTypes.isCurvedSlopeTrack(tileRail))
+			{
+				moveOnNewTC90TurnRail(tileRail, floor_posX, floor_posY, floor_posZ, tileRail.r, tileRail.cx, tileRail.cz,
+						CurvedSlopeGeometry.getHeight(tileRail, posX, posZ));
 			}
 			else if (TCRailTypes.isDiagonalTrack(tileRail))
 			{
@@ -1965,7 +1972,7 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 			return Double.NaN;
 		}
 		TileTCRail rail = (TileTCRail) te;
-		if (TCRailTypes.isSlopeTrack(rail)) {
+		if (TCRailTypes.isSlopeTrack(rail) || TCRailTypes.isCurvedSlopeTrack(rail)) {
 			return Double.NaN;
 		}
 		return ry + rail.getTrackRideYOffset() + 0.2D + yOffset;
@@ -2066,7 +2073,24 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 	 */
 	public void moveOnNewTC90TurnRail(TileTCRail rail, int railX, int railY, int railZ, double radius, double centerX, double centerZ)
 	{
-		this.posY = railY + rail.getTrackRideYOffset() + 0.2;
+		moveOnNewTC90TurnRail(rail, railX, railY, railZ, radius, centerX, centerZ, 0.0D);
+	}
+
+	/**
+	 * Moves this stock around a radial turn raised by a height above the rail's ride height, as on a curved slope.
+	 *
+	 * @param rail resolved turn parent rail
+	 * @param railX turn block X coordinate
+	 * @param railY turn block Y coordinate
+	 * @param railZ turn block Z coordinate
+	 * @param radius authored turn radius
+	 * @param centerX turn center X coordinate
+	 * @param centerZ turn center Z coordinate
+	 * @param height height above the ride height at this stock's position
+	 */
+	public void moveOnNewTC90TurnRail(TileTCRail rail, int railX, int railY, int railZ, double radius, double centerX, double centerZ, double height)
+	{
+		this.posY = railY + rail.getTrackRideYOffset() + height + 0.2;
 		double centerOffsetX = this.posX - centerX;
 		double centerOffsetZ = this.posZ - centerZ;
 
@@ -3522,7 +3546,8 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 			TileEntity tile = worldObj.getTileEntity(i, j, k);
 			if (tile instanceof TileTCRail)
 			{
-				if (((TileTCRail) tile).getType() != null && TCRailTypes.isSlopeTrack((TileTCRail) tile) == false)
+				if (((TileTCRail) tile).getType() != null && TCRailTypes.isSlopeTrack((TileTCRail) tile) == false
+						&& TCRailTypes.isCurvedSlopeTrack((TileTCRail) tile) == false)
 				{
 					par3 = j;
 				}
@@ -3534,7 +3559,8 @@ public class EntityRollingStock extends AbstractTrains implements ILinkableCart
 				int zOrigin = ((TileTCRailGag) tile).originZ;
 				TileEntity tileOrigin = worldObj.getTileEntity(xOrigin, yOrigin, zOrigin);
 				if (tileOrigin instanceof TileTCRail && ((TileTCRail) tileOrigin).getType() != null
-						&& TCRailTypes.isSlopeTrack((TileTCRail) tileOrigin) == false)
+						&& TCRailTypes.isSlopeTrack((TileTCRail) tileOrigin) == false
+						&& TCRailTypes.isCurvedSlopeTrack((TileTCRail) tileOrigin) == false)
 				{
 					par3 = j;
 				}

@@ -76,6 +76,10 @@ public interface ITrackDefinition
 		{
 			return false;
 		}
+		if (CurvedSlopeGeometry.isCurvedSlope(getCoreTrack()))
+		{
+			return true;
+		}
 		switch (getCoreTrack())
 		{
 			case CORE_6_SLOPE:

@@ -219,6 +219,7 @@ public class CustomRenderHandler
                     case PARALLEL:
                     case DIAGONALTURN:
                     case TURN:
+                    case CURVED_SLOPE:
                         renderDirectionalPreview(item, player, facing, previewRed, previewGreen, previewBlue, previewAlpha);
                         break;
                     case SWITCH:

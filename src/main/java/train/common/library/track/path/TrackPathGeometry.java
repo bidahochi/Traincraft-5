@@ -32,7 +32,7 @@ public final class TrackPathGeometry
 		{
 			return null;
 		}
-		if (TCRailTypes.isTurnTrack(owner))
+		if (TCRailTypes.isTurnTrack(owner) || TCRailTypes.isCurvedSlopeTrack(owner))
 		{
 			return sampleTurnPath(owner, cellX + CELL_CENTER, cellZ + CELL_CENTER);
 		}
